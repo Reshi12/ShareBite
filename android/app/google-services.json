@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "530082495665",
+    "project_id": "spoonshare-7f825",
+    "storage_bucket": "spoonshare-7f825.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:530082495665:android:bda303aa1b9838da517690",
+        "android_client_info": {
+          "package_name": "com.spoonsharemeal"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "530082495665-glam8i2tt9jafjovhpderd4bvo04cvi8.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCQGINBVeGjfpEaBFbeLzw51Bt8cXpJcOw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "530082495665-glam8i2tt9jafjovhpderd4bvo04cvi8.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
