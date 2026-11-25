@@ -56,9 +56,11 @@ class _SignInScreenState extends State<SignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SpoonShareMark(size: 52),
-              const SizedBox(height: DS.s20),
-              Text(l.translate(LabelKey.welcome)!, style: DS.display(34)),
+              Row(children: [
+                const SpoonShareMark(size: 44),
+                const SizedBox(width: DS.s12),
+                Expanded(child: Text(l.translate(LabelKey.welcome)!, style: DS.display(30))),
+              ]),
               const SizedBox(height: DS.s8),
               Text(l.translate(LabelKey.slogan2)!, style: DS.body(15, c: DS.inkSoft)),
               const SizedBox(height: DS.s24),

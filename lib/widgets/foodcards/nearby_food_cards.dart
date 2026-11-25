@@ -17,17 +17,6 @@ class NearbyFoodCard extends StatelessWidget {
   final String query;
   final String chip;
 
-  Future<double> _calculateDistance(
-      GeoPoint foodLocation, Position userLocation) async {
-    double distanceInMeters = Geolocator.distanceBetween(
-      userLocation.latitude,
-      userLocation.longitude,
-      foodLocation.latitude,
-      foodLocation.longitude,
-    );
-    return distanceInMeters;
-  }
-
   String calculateTimeDifference(Timestamp timestamp) {
     final currentTime = DateTime.now();
     final uploadTime = timestamp.toDate();
@@ -136,6 +125,7 @@ class NearbyFoodCard extends StatelessWidget {
                     : [
                         ...foodDocs.where((d) => matchesFood(d.data(), query, chip)).map((doc) {
                           Map<String, dynamic> data = doc.data();
+                          data['id'] = doc.id;
                           Timestamp timestamp = data['timestamp'];
                           String uploadTime =
                               calculateTimeDifference(timestamp);
@@ -207,62 +197,6 @@ Widget ngoVerifiedWidget() {
         ),
       ],
     ),
-  );
-}
-
-// Helper function to truncate text
-String _truncateText(String text, int maxLength) {
-  return (text.length > maxLength)
-      ? '${text.substring(0, maxLength)}...'
-      : text;
-}
-
-// Helper function to build circular buttons
-Widget _circularButton({required IconData icon, required Function() onTap}) {
-  return GestureDetector(
-    onTap: onTap,
-    child: CircleAvatar(
-      radius: 20,
-      backgroundColor: AppColors.kWhiteColor.withOpacity(0.6),
-      child: Icon(
-        icon,
-        color: AppColors.kBlackColor,
-      ),
-    ),
-  );
-}
-
-// Helper function to build custom text widgets
-Widget _customText({required String headerText, required String text}) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        headerText,
-        style: TextStyle(
-          fontSize: 10.sp,
-          color: Colors.grey,
-        ),
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 4.0),
-      Text(
-        text,
-        style: TextStyle(
-          fontSize: 12.sp,
-          color: AppColors.kBlackColor,
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _customVerticalDivider() {
-  return Container(
-    height: 20.0,
-    width: 1.0,
-    color: Colors.grey,
-    margin: const EdgeInsets.symmetric(horizontal: 8.0),
   );
 }
 

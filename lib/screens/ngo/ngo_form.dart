@@ -12,6 +12,7 @@ import 'package:spoonshare/models/users/user.dart';
 import 'package:spoonshare/screens/home/home.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/utils/label_keys.dart';
+import 'package:spoonshare/widgets/address_picker.dart';
 import 'package:spoonshare/widgets/app_field.dart';
 import 'package:spoonshare/widgets/auto_complete.dart';
 import 'package:spoonshare/widgets/custom_text_field.dart';
@@ -47,9 +48,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
   @override
   void initState() {
     super.initState();
-    _addressController.addListener(() {
-      if (!_addressSelected) _suggest(_addressController.text);
-    });
     fetchUserProfileData();
   }
 
@@ -80,13 +78,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
     });
   }
 
-  Future<void> _suggest(String input) async {
-    try {
-      final s = await PlaceApi.getSuggestions(input);
-      if (mounted) setState(() => listForPlaces = s);
-    } catch (_) {}
-  }
-
   Future<void> handleListItemTap(int index) async {
     final details = await PlaceApi.getPlaceDetails(listForPlaces[index]['place_id']);
     setState(() {
@@ -104,7 +95,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
   }
 
   bool _validateFields() =>
-      _imageFile != null &&
       _ngoNameController.text.trim().isNotEmpty &&
       _ngoNoController.text.trim().isNotEmpty &&
       _mobileNoController.text.trim().isNotEmpty &&
@@ -119,7 +109,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalization.of(context)!;
     String clean(String k) => l.translate(k)!.replaceAll('*', '').trim();
-    final showList = _addressController.text.isNotEmpty && !_addressSelected && listForPlaces.isNotEmpty;
 
     return FormPage(
       title: l.translate(LabelKey.ngoForm)!,
@@ -181,22 +170,15 @@ class NGOFormScreenState extends State<NGOFormScreen> {
         const SizedBox(height: DS.s16),
         CustomTextField(label: l.translate(LabelKey.description)!, controller: _decripationController, maxLines: 3),
         const SizedBox(height: DS.s16),
-        AppField(
+        AddressPicker(
           label: clean(LabelKey.address),
-          required: true,
           controller: _addressController,
-          icon: Icons.place_outlined,
-          hint: 'Start typing, then pick from the list',
-          onChanged: (_) {
-            if (_addressSelected) setState(() => _addressSelected = false);
-          },
-          suffix: _addressSelected ? const Icon(Icons.check_circle_rounded, color: DS.leaf, size: 20) : null,
+          onPicked: (p) => setState(() {
+            _addressSelected = p != null;
+            _lat = p?.lat;
+            _lng = p?.lng;
+          }),
         ),
-        if (showList)
-          SuggestionList(
-            items: listForPlaces.map((e) => '${e['description']}').toList(),
-            onTap: (i) => handleListItemTap(i),
-          ),
         const SizedBox(height: DS.s16),
         CustomTextField(label: l.translate(LabelKey.linkedInInstagramLinks)!, controller: _linkedinController),
         SubmitBar(label: l.translate(LabelKey.submitButton)!, onPressed: _submitForm, busy: _busy),
@@ -215,7 +197,7 @@ class NGOFormScreenState extends State<NGOFormScreen> {
 
   Future<void> _submitForm() async {
     if (!_validateFields()) {
-      showErrorSnackbar(context, 'Please fill all the required fields, including the logo.');
+      showErrorSnackbar(context, 'Please fill all the required fields.');
       return;
     }
     if (!_addressSelected || _lat == null || _lng == null) {
@@ -225,7 +207,10 @@ class NGOFormScreenState extends State<NGOFormScreen> {
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      final imageUrl = await uploadImageToFirebaseStorage(_imageFile, _ngoNameController.text);
+      final imageUrl = _imageFile == null
+          ? ''
+          : (await uploadPhoto(_imageFile!, 'ngo/${_ngoNameController.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '_')}_${DateTime.now().millisecondsSinceEpoch}.jpg') ?? '');
+      if (_imageFile != null && imageUrl.isEmpty && mounted) showErrorSnackbar(context, photoSkippedNotice);
 
       await FirebaseFirestore.instance.collection('ngos').add({
         'ngoName': _ngoNameController.text.trim(),
@@ -259,7 +244,8 @@ class NGOFormScreenState extends State<NGOFormScreen> {
         MaterialPageRoute(builder: (_) => const HomeScreen()),
         (_) => false,
       );
-    } catch (_) {
+    } catch (e) {
+      debugPrint('submit failed: $e');
       if (mounted) showErrorSnackbar(context, 'Could not submit. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);

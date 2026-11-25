@@ -11,12 +11,14 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spoonshare/l10n/app_localization.dart';
 import 'package:spoonshare/models/users/user.dart';
+import 'package:spoonshare/screens/profile/my_activity.dart';
 import 'package:spoonshare/screens/profile/settings_page.dart';
 import 'package:spoonshare/screens/volunteer/volunteer_form.dart';
 import 'package:spoonshare/services/auth.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/utils/label_keys.dart';
 import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
 class UserProfileScreen extends StatefulWidget {
@@ -275,6 +277,17 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                 _row(Icons.badge_outlined, l.translate(LabelKey.role)!, roleController.text, last: true),
               ],
             ),
+            const SizedBox(height: DS.s16),
+            _card(
+              title: 'Your activity',
+              children: [
+                _link(Icons.front_hand_outlined, 'My requests', 'Meals you asked for',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen()))),
+                const SizedBox(height: DS.s12),
+                _link(Icons.restaurant_outlined, 'My posts', 'Meals you shared and their requests',
+                    () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPostsScreen()))),
+              ],
+            ),
             if (widget.role == 'Individual') ...[
               const SizedBox(height: DS.s16),
               _volunteerCard(l),
@@ -294,6 +307,30 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       ),
     );
   }
+
+  Widget _link(IconData icon, String title, String sub, VoidCallback onTap) => InkWell(
+        borderRadius: BorderRadius.circular(DS.rMd),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: DS.s4),
+          child: Row(children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: DS.saffronTint, borderRadius: BorderRadius.circular(DS.rSm)),
+              child: Icon(icon, color: DS.saffronDeep),
+            ),
+            const SizedBox(width: DS.s12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: DS.body(15, w: FontWeight.w800)),
+                Text(sub, style: DS.body(12, c: DS.inkSoft)),
+              ]),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: DS.inkSoft),
+          ]),
+        ),
+      );
 
   Widget _iconBtn(IconData icon, String label, VoidCallback onTap) => Semantics(
         button: true,
@@ -403,7 +440,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     setState(() => _uploading = true);
     try {
       final userId = FirebaseAuth.instance.currentUser!.uid;
-      final url = await uploadImageToFirebaseStorage(File(picked.path), userId);
+      final url = await uploadPhoto(File(picked.path), 'users/profileImages/profile_$userId.jpg') ?? '';
       if (url.isEmpty) {
         showErrorSnackbar(context, 'Could not upload the photo. Try again.');
         return;

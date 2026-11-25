@@ -58,7 +58,7 @@ class WaterDetailsScreen extends StatelessWidget {
                   color: DS.paper,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(DS.rLg + 8)),
                 ),
-                padding: const EdgeInsets.fromLTRB(DS.s20, DS.s24, DS.s20, 120),
+                padding: const EdgeInsets.fromLTRB(DS.s20, DS.s32 + DS.s8, DS.s20, 120),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('${_d['venue'] ?? ''}', style: DS.display(28)),
                   const SizedBox(height: DS.s12),

@@ -4,8 +4,8 @@ import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 class PlaceApi {
-  static const String googlePlacesApiKey =
-      "AIzaSyDgHvrFLRxLKMa73qO_eb1j8NrFLoEIHDY";
+  // Supplied at build time: flutter run --dart-define-from-file=env.json
+  static const String googlePlacesApiKey = String.fromEnvironment('PLACES_API_KEY');
 
   static Future<List<Map<String, dynamic>>> getSuggestions(String input) async {
     String groundURL =

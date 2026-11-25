@@ -1,18 +1,15 @@
 // ignore_for_file: use_build_context_synchronously
-
 import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:device_info_plus/device_info_plus.dart';
-import 'package:firebase_storage/firebase_storage.dart' as firebase_storage;
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:spoonshare/models/users/user.dart';
-import 'package:spoonshare/screens/ngo/ngo_home.dart';
-import 'package:spoonshare/widgets/custom_text_field.dart';
+import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
+/// Edit the signed-in NGO's public profile.
 class NGOProfileScreen extends StatefulWidget {
   const NGOProfileScreen({Key? key}) : super(key: key);
 
@@ -21,473 +18,182 @@ class NGOProfileScreen extends StatefulWidget {
 }
 
 class NGOProfileScreenState extends State<NGOProfileScreen> {
-  final TextEditingController _ngoNameController = TextEditingController();
-  final TextEditingController _mobileNoController = TextEditingController();
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _decripationController = TextEditingController();
-  final TextEditingController _addressController = TextEditingController();
-  final TextEditingController _linkedinController = TextEditingController();
-  final TextEditingController _imageController = TextEditingController();
-  String? organisation;
+  static const _types = ['Food Donation', 'Charity', 'Prefer not to say'];
+  final _name = TextEditingController();
+  final _mobile = TextEditingController();
+  final _email = TextEditingController();
+  final _about = TextEditingController();
+  final _address = TextEditingController();
+  final _links = TextEditingController();
+  final _date = TextEditingController();
+  String? _type;
+  String _imageUrl = '';
+  DateTime? _founded;
+  File? _photo;
+  DocumentReference? _ref;
+  bool _loading = true;
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    // Fetch user profile data
-    fetchUserProfileData();
+    _load();
   }
 
-  Future<void> fetchUserProfileData() async {
-    // Initialize UserProfile instance
-    UserProfile userProfile = UserProfile();
-
-    organisation = userProfile.getOrganisation();
-
-    // Load user profile data
-    await userProfile.loadUserProfile();
-
-    // Set text controllers with fetched data
-    setState(() {
-      _ngoNameController.text = userProfile.getOrganisation();
-    });
-
-    // Fetch NGOs where ngoName is equal to organisation
-    await fetchNgos();
-  }
-
-  Future<void> fetchNgos() async {
-    final QuerySnapshot querySnapshot = await FirebaseFirestore.instance
-        .collection('ngos')
-        .where('ngoName', isEqualTo: organisation)
-        .get();
-
-    final List<QueryDocumentSnapshot> ngos = querySnapshot.docs;
-    if (ngos.isNotEmpty) {
-      // Get the first NGO (assuming there's only one matching)
-      final ngoData = ngos.first.data() as Map<String, dynamic>;
-
-      // Set controllers with NGO data
-      _mobileNoController.text = ngoData['mobileNo'];
-      _emailController.text = ngoData['email'];
-      _decripationController.text = ngoData['description'];
-      _addressController.text = ngoData['address'];
-      _linkedinController.text = ngoData['linkedin'];
-      _imageController.text = ngoData['ngoImage'];
-      _selectedIncorporationDay = ngoData['incorporationDay'].toDate();
-      _selectedType = ngoData['type'];
-
-      setState(() {
-        _selectedIncorporationDay = ngoData['incorporationDay'].toDate();
-        _selectedType = ngoData['type'];
-      });
+  @override
+  void dispose() {
+    for (final c in [_name, _mobile, _email, _about, _address, _links, _date]) {
+      c.dispose();
     }
+    super.dispose();
   }
 
-  String? _selectedType;
-  DateTime? _selectedIncorporationDay;
-  File? _imageFile;
-  late double lat;
-  late double lng;
-  // final bool _addressSelected = false;
+  Future<void> _load() async {
+    try {
+      final p = UserProfile();
+      await p.loadUserProfile();
+      _name.text = p.getOrganisation();
+      final q = await FirebaseFirestore.instance.collection('ngos').where('ngoName', isEqualTo: p.getOrganisation()).limit(1).get();
+      if (q.docs.isNotEmpty) {
+        final d = q.docs.first.data();
+        _ref = q.docs.first.reference;
+        _mobile.text = '${d['mobileNo'] ?? ''}';
+        _email.text = '${d['email'] ?? ''}';
+        _about.text = '${d['description'] ?? ''}';
+        _address.text = '${d['address'] ?? ''}';
+        _links.text = '${d['linkedin'] ?? ''}';
+        _imageUrl = '${d['ngoImage'] ?? ''}';
+        final t = '${d['type'] ?? ''}';
+        _type = _types.contains(t) ? t : null;
+        final f = d['incorporationDay'];
+        if (f is Timestamp) _setDate(f.toDate());
+      }
+    } catch (e) {
+      debugPrint('ngo profile load failed: $e');
+    }
+    if (mounted) setState(() => _loading = false);
+  }
 
-  bool _validateFields() {
-    return _ngoNameController.text.isNotEmpty &&
-        _mobileNoController.text.isNotEmpty &&
-        _emailController.text.isNotEmpty &&
-        _selectedType != null &&
-        _selectedIncorporationDay != null &&
-        (_decripationController.text.isNotEmpty ||
-            _addressController.text.isNotEmpty) &&
-        _linkedinController.text.isNotEmpty;
+  void _setDate(DateTime d) {
+    _founded = d;
+    _date.text = DateFormat('d MMM yyyy', 'en_US').format(d);
+  }
+
+  Future<void> _pick() async {
+    final x = await pickPhoto(context);
+    if (x != null) setState(() => _photo = File(x.path));
+  }
+
+  String? _problem() {
+    if (_ref == null) return 'No NGO is linked to this account yet.';
+    if (_mobile.text.trim().length < 10) return 'Enter a valid mobile number.';
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(_email.text.trim())) return 'Enter a valid email address.';
+    if (_type == null) return 'Choose the type of NGO.';
+    if (_founded == null) return 'Choose the incorporation date.';
+    if (_about.text.trim().isEmpty) return 'Add a short description.';
+    if (_address.text.trim().isEmpty) return 'Add the NGO address.';
+    return null;
+  }
+
+  Future<void> _save() async {
+    final problem = _problem();
+    if (problem != null) {
+      showErrorSnackbar(context, problem);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    try {
+      var url = _imageUrl;
+      if (_photo != null) {
+        final up = await uploadPhoto(_photo!, 'ngo/${_name.text.trim()}.jpg');
+        if (up == null) {
+          if (mounted) showErrorSnackbar(context, photoSkippedNotice);
+        } else {
+          url = up;
+        }
+      }
+      // Verification status is left to admins; editing a profile must not change it.
+      await _ref!.update({
+        'mobileNo': _mobile.text.trim(),
+        'email': _email.text.trim(),
+        'ngoImage': url,
+        'type': _type,
+        'incorporationDay': _founded,
+        'description': _about.text.trim(),
+        'address': _address.text.trim(),
+        'linkedin': _links.text.trim(),
+      });
+      if (!mounted) return;
+      showSuccessSnackbar(context, 'NGO profile updated.');
+      Navigator.pop(context);
+    } catch (e) {
+      debugPrint('ngo profile save failed: $e');
+      if (mounted) showErrorSnackbar(context, 'Could not save. Check your connection and try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('NGO Profile Screen'), leading: const BackButton()),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 20),
-            _buildImageUploadBox(),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'NGO Name*',
-              controller: _ngoNameController,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'Mobile No*',
-              controller: _mobileNoController,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'Email Address*',
-              controller: _emailController,
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding:
-                  const EdgeInsets.only(top: 4, bottom: 4, left: 8, right: 8),
-              child: DropdownButtonFormField<String>(
-                value: _selectedType,
-                hint: const Text('Select Type*'),
-                decoration: InputDecoration(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 12.0,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8.0),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFFF9F1C),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8.0),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFFF9F1C),
-                      ),
-                    )),
-                onChanged: (newValue) {
-                  setState(() {
-                    _selectedType = newValue;
-                  });
-                },
-                items: ['Food Donation', 'Charity', 'Prefer not to say']
-                    .map((gender) => DropdownMenuItem(
-                          value: gender,
-                          child: Text(gender),
-                        ))
-                    .toList(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Padding(
-              padding:
-                  const EdgeInsets.only(top: 4, bottom: 4, left: 8, right: 8),
-              child: TextFormField(
-                decoration: InputDecoration(
-                    labelText: "Incorporation Date*",
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 12.0,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8.0),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFFF9F1C),
-                      ),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8.0),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFFF9F1C),
-                      ),
-                    )),
-                readOnly: true,
-                controller: _selectedIncorporationDay == null
-                    ? null
-                    : TextEditingController(
-                        text:
-                            '${_selectedIncorporationDay!.day}/${_selectedIncorporationDay!.month}/${_selectedIncorporationDay!.year}',
-                      ),
-                onTap: () async {
-                  final DateTime? selectedDate = await showDatePicker(
-                    context: context,
-                    initialDate: DateTime.now(),
-                    firstDate: DateTime(1900),
-                    lastDate: DateTime.now(),
-                  );
-                  if (selectedDate != null) {
-                    setState(() {
-                      _selectedIncorporationDay = selectedDate;
-                    });
-                  }
-                },
-              ),
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'Description*',
-              controller: _decripationController,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'Address*',
-              controller: _addressController,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              label: 'LinkedIn/Instagram Profile Links*',
-              controller: _linkedinController,
-            ),
-            _buildSubmitButton()
-          ],
+    if (_loading) {
+      return Scaffold(appBar: AppBar(title: const Text('NGO profile')), body: const Center(child: CircularProgressIndicator()));
+    }
+    return FormPage(
+      title: 'NGO profile',
+      subtitle: 'Keep your details current so donors can trust and reach you.',
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        PhotoPicker(file: _photo, onTap: _pick, hint: _imageUrl.isEmpty ? 'Add your NGO logo' : 'Change your NGO logo'),
+        const SizedBox(height: _gap),
+        AppField(label: 'NGO name', controller: _name, readOnly: true, icon: Icons.apartment_rounded),
+        const SizedBox(height: _gap),
+        AppField(
+          label: 'Mobile number',
+          controller: _mobile,
+          required: true,
+          icon: Icons.call_outlined,
+          keyboardType: TextInputType.phone,
+          maxLength: 10,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
         ),
-      ),
-      
-    );
-  }
-
-  Widget _buildSubmitButton() {
-    double screenWidth = MediaQuery.of(context).size.width;
-    double screenHeight = MediaQuery.of(context).size.height;
-
-    return Center(
-      child: Container(
-        width: screenWidth * 0.8667,
-        height: screenHeight * 0.05625,
-        margin: const EdgeInsets.only(top: 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFF9F1C),
-          borderRadius: BorderRadius.circular(50),
+        const SizedBox(height: _gap),
+        AppField(label: 'Email', controller: _email, required: true, icon: Icons.mail_outline_rounded, keyboardType: TextInputType.emailAddress),
+        const SizedBox(height: _gap),
+        AppDropdown<String>(
+          label: 'Type',
+          required: true,
+          value: _type,
+          hint: 'Select',
+          onChanged: (v) => setState(() => _type = v),
+          items: _types.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
         ),
-        child: InkWell(
-          onTap: () {
-            _submitForm();
-          },
-          child: const Center(
-            child: Text(
-              'Update',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontFamily: 'Roboto',
-                fontWeight: FontWeight.w500,
-                letterSpacing: 0.36,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildImageUploadBox() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          InkWell(
-            onTap: () {
-              pickFile();
-            },
-            child: Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.05),
-                shape: BoxShape.circle, // Circular shape
-                border: Border.all(
-                  width: 2,
-                  color: Colors.black.withOpacity(0.6),
-                ),
-              ),
-              child: _imageFile != null
-                  ? ClipOval(
-                      child: Image.file(
-                        _imageFile!,
-                        width: 120,
-                        height: 120,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  : _imageController.text.isNotEmpty
-                      ? ClipOval(
-                          child: Image.network(
-                            _imageController.text,
-                            width: 120,
-                            height: 120,
-                            fit: BoxFit.cover,
-                          ),
-                        )
-                      : Icon(
-                          Icons.camera_alt,
-                          size: 48,
-                          color: Colors.grey,
-                        ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              '* Update your NGO logo',
-              style: TextStyle(
-                color: Colors.grey,
-                fontSize: 16,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> pickFile() async {
-    final androidInfo = await DeviceInfoPlugin().androidInfo;
-    late final Map<Permission, PermissionStatus> status;
-    if (androidInfo.version.sdkInt <= 32) {
-      status = await [
-        Permission.storage,
-        Permission
-            .camera, // Request camera permission for devices with SDK <= 32
-      ].request();
-    } else {
-      status = await [
-        Permission.photos,
-        Permission.camera,
-        Permission.notification,
-      ].request();
-    }
-
-    var allAccepted = true;
-    status.forEach((permission, status) {
-      if (status != PermissionStatus.granted) {
-        allAccepted = false;
-      }
-    });
-
-    if (allAccepted) {
-      // Show options for gallery or camera
-      showModalBottomSheet(
-        context: context,
-        builder: (BuildContext context) {
-          return Wrap(
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.photo),
-                title: const Text('Pick from Gallery'),
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  await _pickImage(ImageSource.gallery);
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.camera),
-                title: const Text('Capture with Camera'),
-                onTap: () async {
-                  Navigator.of(context).pop();
-                  await _pickImage(ImageSource.camera);
-                },
-              ),
-            ],
-          );
-        },
-      );
-    } else {
-      const Center(
-        child: Text("Storage or camera permission denied"),
-      );
-    }
-  }
-
-  Future<void> _pickImage(ImageSource source) async {
-    XFile? pickedImage = await ImagePicker().pickImage(
-      source: source,
-    );
-
-    if (pickedImage != null) {
-      _imageFile = File(pickedImage.path);
-      _imageController.text = _imageFile!.path;
-      setState(() {});
-    }
-  }
-
-  Future<String> uploadImageToFirebaseStorage(
-      File? imageFile, String venue) async {
-    if (imageFile == null) {
-      throw Exception('Image file is null');
-    }
-
-    try {
-      String fileName = 'ngo/$venue.jpg';
-
-      firebase_storage.Reference storageReference =
-          firebase_storage.FirebaseStorage.instance.ref().child(fileName);
-
-      await storageReference.putFile(imageFile);
-
-      String downloadURL = await storageReference.getDownloadURL();
-
-      return downloadURL;
-    } catch (e) {
-      showErrorSnackbar(
-        context,
-        'Error uploading image to Firebase Storage',
-      );
-      throw Exception('Error uploading image to Firebase Storage');
-    }
-  }
-
-  Future<void> _submitForm() async {
-    if (_validateFields()) {
-      try {
-        // Check if NGO with the same name already exists
-        QuerySnapshot querySnapshot = await FirebaseFirestore.instance
-            .collection('ngos')
-            .where('ngoName', isEqualTo: _ngoNameController.text)
-            .get();
-
-        // If NGO exists, update its data
-        if (querySnapshot.docs.isNotEmpty) {
-          // Update image only if a new image is selected
-          String imageUrl = _imageController.text;
-          if (_imageFile != null) {
-            imageUrl = await uploadImageToFirebaseStorage(
-              _imageFile,
-              _ngoNameController.text,
+        const SizedBox(height: _gap),
+        PickerField(
+          label: 'Incorporation date',
+          required: true,
+          controller: _date,
+          icon: Icons.event_rounded,
+          onTap: () async {
+            final d = await showDatePicker(
+              context: context,
+              initialDate: _founded ?? DateTime.now(),
+              firstDate: DateTime(1900),
+              lastDate: DateTime.now(),
             );
-          }
-
-          await querySnapshot.docs.first.reference.update({
-            'mobileNo': _mobileNoController.text,
-            'email': _emailController.text,
-            'ngoImage': imageUrl,
-            'type': _selectedType,
-            'incorporationDay': _selectedIncorporationDay,
-            'description': _decripationController.text,
-            'address': _addressController.text,
-            'linkedin': _linkedinController.text,
-            'verified': true,
-          });
-
-          // Show success message if update is successful
-          showSuccessSnackbar(
-            context,
-            'NGO profile updated successfully.',
-          );
-
-          // Navigate back to the NGO Home Screen
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const NGOHomeScreen(),
-            ),
-          );
-        } else {
-          // Show error message if NGO does not exist
-          showErrorSnackbar(
-            context,
-            'NGO with name ${_ngoNameController.text} does not exist.',
-          );
-        }
-      } catch (error) {
-        // Show error message if update fails
-        showErrorSnackbar(
-          context,
-          'Error updating NGO profile. Please try again later.',
-        );
-      }
-    } else {
-      // Show error message if validation fails
-      showErrorSnackbar(
-        context,
-        'Please fill all the required fields',
-      );
-    }
+            if (d != null) setState(() => _setDate(d));
+          },
+        ),
+        const SizedBox(height: _gap),
+        AppField(label: 'About the NGO', controller: _about, required: true, maxLines: 4),
+        const SizedBox(height: _gap),
+        AppField(label: 'Address', controller: _address, required: true, icon: Icons.place_outlined, maxLines: 2),
+        const SizedBox(height: _gap),
+        AppField(label: 'Website or social link', controller: _links, icon: Icons.link_rounded, keyboardType: TextInputType.url),
+        SubmitBar(label: 'Save changes', onPressed: _save, busy: _busy),
+      ]),
+    );
   }
 }
+
+const double _gap = 16;

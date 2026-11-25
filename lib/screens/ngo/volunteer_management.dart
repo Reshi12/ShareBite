@@ -18,7 +18,7 @@ class VolunteerManageScreen extends StatelessWidget {
             top: MediaQuery.of(context).padding.top,
           ),
           clipBehavior: Clip.antiAlias,
-          decoration: const BoxDecoration(color: Colors.white),
+          decoration: const BoxDecoration(color: Colors.transparent),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.start,
             children: [

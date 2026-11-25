@@ -71,7 +71,7 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
   Future<void> fetchNGOData() async {
     try {
       final snap = await FirebaseFirestore.instance.collection('ngos').get();
-      final ngos = snap.docs.map((d) => NGO(d['ngoName'], d['description'])).toList();
+      final ngos = snap.docs.map((d) => NGO('${d.data()['ngoName'] ?? ''}', '${d.data()['description'] ?? ''}')).where((n) => n.ngoname.isNotEmpty).toList();
       if (mounted) setState(() => _ngos = ngos);
     } catch (_) {
       // Leave the list empty; the field simply offers no suggestions.
@@ -176,6 +176,7 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
           label: label,
           required: true,
           controller: ctl,
+          focusNode: focus,
           icon: Icons.apartment_rounded,
           hint: 'Search NGOs',
           onChanged: (_) {

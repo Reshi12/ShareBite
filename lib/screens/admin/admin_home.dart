@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:spoonshare/widgets/form_kit.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:spoonshare/models/users/user.dart';
 import 'package:spoonshare/screens/admin/ngo_management.dart';
 import 'package:spoonshare/screens/admin/verify_donated_food.dart';
@@ -73,21 +72,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           children: [
             const SizedBox(height: 32),
             DashHeader(title: organization, role: role),
-            const SizedBox(height: 14),
-            Container(
-              width: MediaQuery.of(context).size.width,
-              decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(
-                    width: 1,
-                    color: Colors.black.withOpacity(0.1),
-                  ),
-                  borderRadius:
-                      BorderRadius.circular(15), // Added border radius
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             _buildCard(
               context: context,
               title: 'Verify Shared Free Food',
@@ -106,8 +91,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             const SizedBox(height: 16),
             _buildCard(
               context: context,
-              title: 'Verify Recycle Food',
-              description: 'Verify Recycle food items for recycling.',
+              title: 'Recycle pickups',
+              description: 'Schedule and track recycling pickups.',
               icon: Icons.recycling,
               page: const VerifyRecycleFood(),
             ),
@@ -125,9 +110,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               title: 'Admin Information Management',
               description: 'Manage Admin information and profile.',
               icon: Icons.business,
-              page: UserProfileScreen(
-                name: fullName ?? '',
-                role: 'Admin',
+              page: Scaffold(
+                appBar: AppBar(leading: const BackButton()),
+                body: UserProfileScreen(name: fullName ?? '', role: 'Admin'),
               ),
             ),
           ],

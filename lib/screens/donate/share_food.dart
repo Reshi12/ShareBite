@@ -10,7 +10,7 @@ import 'package:spoonshare/models/users/user.dart';
 import 'package:spoonshare/screens/donate/thank_you.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/utils/label_keys.dart';
-import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/address_picker.dart';
 import 'package:spoonshare/widgets/auto_complete.dart';
 import 'package:spoonshare/widgets/custom_text_field.dart';
 import 'package:spoonshare/widgets/form_kit.dart';
@@ -56,7 +56,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
   @override
   void initState() {
     super.initState();
-    _addressController.addListener(onModify);
   }
 
   @override
@@ -129,7 +128,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
   Widget build(BuildContext context) {
     final l = AppLocalization.of(context)!;
     String clean(String k) => l.translate(k)!.replaceAll('*', '').trim();
-    final showList = _addressController.text.isNotEmpty && !_addressSelected && listForPlaces.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,22 +136,15 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
         const SizedBox(height: DS.s20),
         CustomTextField(label: l.translate(LabelKey.venueShareFoodForm)!, controller: _venueController),
         const SizedBox(height: DS.s16),
-        AppField(
+        AddressPicker(
           label: clean(LabelKey.enterAddress),
-          required: true,
           controller: _addressController,
-          icon: Icons.place_outlined,
-          hint: 'Start typing, then pick from the list',
-          onChanged: (_) {
-            if (_addressSelected) setState(() => _addressSelected = false);
-          },
-          suffix: _addressSelected ? const Icon(Icons.check_circle_rounded, color: DS.leaf, size: 20) : null,
+          onPicked: (p) => setState(() {
+            _addressSelected = p != null;
+            _lat = p?.lat;
+            _lng = p?.lng;
+          }),
         ),
-        if (showList)
-          SuggestionList(
-            items: listForPlaces.map((e) => '${e['description']}').toList(),
-            onTap: (i) => handleListItemTap(i),
-          ),
         const SizedBox(height: DS.s16),
         CustomTextField(label: l.translate(LabelKey.forwhom)!, controller: _communityController),
         const SizedBox(height: DS.s24),
@@ -205,8 +196,7 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
   }
 
   Future<void> submitFood() async {
-    if (_imageFile == null ||
-        _selectedFoodType.isEmpty ||
+    if (_selectedFoodType.isEmpty ||
         _venueController.text.trim().isEmpty ||
         _addressController.text.trim().isEmpty ||
         _communityController.text.trim().isEmpty ||
@@ -237,7 +227,10 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
     try {
       final userId = FirebaseAuth.instance.currentUser!.uid;
       final fullName = UserProfile().getFullName();
-      final imageUrl = await uploadImageToFirebaseStorage(_imageFile, userId);
+      final imageUrl = _imageFile == null
+          ? ''
+          : (await uploadPhoto(_imageFile!, 'food/share_food/${userId}_${DateTime.now().millisecondsSinceEpoch}.jpg') ?? '');
+      if (_imageFile != null && imageUrl.isEmpty && mounted) showErrorSnackbar(context, photoSkippedNotice);
 
       await FirebaseFirestore.instance.collection('food').doc('sharedfood').collection('foodData').add({
         'userId': userId,
@@ -259,7 +252,8 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
 
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ThankYouScreen()));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('submit failed: $e');
       if (mounted) showErrorSnackbar(context, 'Could not submit. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);

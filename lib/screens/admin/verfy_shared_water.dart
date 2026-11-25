@@ -1,8 +1,10 @@
 // ignore_for_file: use_build_context_synchronously
 import 'package:flutter/material.dart';
+import 'package:spoonshare/utils/ds.dart';
+import 'package:spoonshare/widgets/form_kit.dart';
+import 'package:spoonshare/widgets/foodcards/food_tile.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:intl/intl.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
 class VerifySharedWater extends StatefulWidget {
@@ -36,7 +38,7 @@ class _VerifySharedWaterState extends State<VerifySharedWater> {
     return Scaffold(
       appBar: AppBar(title: const Text('Verify Shared Free Water'), leading: const BackButton()),
       body: FutureBuilder<Position>(
-        future: Geolocator.getCurrentPosition(),
+        future: userPosition(),
         builder: (context, positionSnapshot) {
           if (positionSnapshot.connectionState == ConnectionState.waiting) {
             return Container(
@@ -61,6 +63,9 @@ class _VerifySharedWaterState extends State<VerifySharedWater> {
                 );
               }
               var waterDocs = snapshot.data!.docs;
+              if (waterDocs.isEmpty) {
+                return const EmptyState(title: 'Nothing to verify', body: 'New water stalls waiting for approval show up here.');
+              }
      
               // Sort the water documents based on distance
               waterDocs.sort((a, b) {
@@ -104,20 +109,21 @@ class _VerifySharedWaterState extends State<VerifySharedWater> {
                         vertical: 8.0,
                         horizontal: 16.0,
                       ),
-                      color: const Color(0xFFFF9F1C),
+                      color: DS.surface,
+                      shadowColor: const Color(0x338A5A12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DS.rLg)),
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(16.0),
                         leading: CircleAvatar(
-                          backgroundImage: NetworkImage(
-                              (waterData as Map?)?['imageUrl'] ?? ''),
+                          backgroundImage: safeImage((waterData as Map?)?['imageUrl']),
                           radius: 30,
                         ),
                         title: Text(
                           (waterData)?['venue'] ?? 'No Venue',
                           style: const TextStyle(
                             fontSize: 18,
-                            fontFamily: 'DM Sans',
-                            color: Colors.white,
+                            fontFamily: 'PlusJakartaSans',
+                            color: DS.ink,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -125,7 +131,7 @@ class _VerifySharedWaterState extends State<VerifySharedWater> {
                           waterData?['address'] ?? 'No Address',
                           style: const TextStyle(
                               fontSize: 16,
-                              fontFamily: 'DM Sans',
+                              fontFamily: 'PlusJakartaSans',
                               color: Colors.white,
                               fontWeight: FontWeight.w400),
                         ),
@@ -148,13 +154,6 @@ class WaterDetailsPage extends StatelessWidget {
   final QueryDocumentSnapshot waterDoc;
 
   const WaterDetailsPage({Key? key, required this.waterDoc}) : super(key: key);
-
-  String _formatDate(String date) {
-    final inputFormat = DateFormat('yyyy-MM-dd');
-    final outputFormat = DateFormat('dd-MM-yyyy');
-    final formattedDate = outputFormat.format(inputFormat.parse(date));
-    return formattedDate;
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -186,8 +185,7 @@ class WaterDetailsPage extends StatelessWidget {
                         borderRadius: BorderRadius.all(
                       Radius.circular(50),
                     )),
-                    child: Image.network(
-                      waterData!['imageUrl'] ?? '',
+                    child: netImage(waterData!['imageUrl'],
                       height: 250,
                       width: 400,
                       fit: BoxFit.cover,

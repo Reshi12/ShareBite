@@ -1,6 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
+import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -87,7 +88,7 @@ class _NGOHomeScreenState extends State<NGOHomeScreen> {
     return Scaffold(
       body: isLoading
           ? const Center(child: CircularProgressIndicator(
-            color: const Color(0xFFFF9F1C),
+            color: const Color(0xFFF59E0B),
           ))
           : isVerified
               ? SingleChildScrollView(
@@ -107,21 +108,7 @@ class _NGOHomeScreenState extends State<NGOHomeScreen> {
           children: [
             const SizedBox(height: 32),
             DashHeader(title: organization, role: role),
-            const SizedBox(height: 14),
-            Container(
-              width: MediaQuery.of(context).size.width,
-              decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(
-                    width: 1,
-                    color: Colors.black.withOpacity(0.1),
-                  ),
-                  borderRadius:
-                      BorderRadius.circular(15), // Added border radius
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 24),
             _buildCard(
               context: context,
               title: 'Verify Shared Free Food',
@@ -160,88 +147,68 @@ class _NGOHomeScreenState extends State<NGOHomeScreen> {
   }
 
   Widget _buildUnverifiedContent() {
-    return Center(
-      child: Container(
-        padding: EdgeInsets.fromLTRB(20, 16 + MediaQuery.of(context).padding.top, 20, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 30),
-            DashHeader(title: organization, role: role),
-            const SizedBox(height: 14),
-            Container(
-              width: MediaQuery.of(context).size.width,
-              decoration: const ShapeDecoration(
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(
-                    width: 1,
-                    color: Colors.black12,
+    final d = ngoData;
+    final rows = <(IconData, String, String)>[
+      (Icons.call_outlined, 'Mobile', '${d?['mobileNo'] ?? ''}'),
+      (Icons.mail_outline_rounded, 'Email', '${d?['email'] ?? ''}'),
+      (Icons.info_outline_rounded, 'About', '${d?['description'] ?? ''}'),
+      (Icons.place_outlined, 'Address', '${d?['address'] ?? ''}'),
+      (Icons.link_rounded, 'Link', '${d?['linkedin'] ?? ''}'),
+    ].where((r) => r.$3.trim().isNotEmpty).toList();
+    final linked = d != null;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(DS.s20, DS.s32, DS.s20, 110),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          DashHeader(title: organization, role: role),
+          const SizedBox(height: DS.s20),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(DS.s16),
+            decoration: BoxDecoration(color: DS.saffronTint, borderRadius: BorderRadius.circular(DS.rLg)),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.hourglass_top_rounded, color: DS.saffronDeep),
+              const SizedBox(width: DS.s12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(linked ? 'Waiting for verification' : 'No NGO linked yet', style: DS.body(15, w: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text(
+                    linked
+                        ? 'An admin will review your NGO soon. Tools unlock once you are verified.'
+                        : 'Your account is not linked to an NGO. Register one from the Join tab, or ask an admin to link it.',
+                    style: DS.body(13, c: DS.inkSoft),
                   ),
-                  borderRadius: BorderRadius.all(Radius.circular(15.0)),
-                ),
+                ]),
+              ),
+            ]),
+          ),
+          if (rows.isNotEmpty) ...[
+            const SizedBox(height: DS.s16),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(DS.s16),
+              decoration: BoxDecoration(color: DS.surface, borderRadius: BorderRadius.circular(DS.rLg), boxShadow: DS.lift),
+              child: Column(
+                children: rows
+                    .map((r) => Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Icon(r.$1, size: 20, color: DS.saffronDeep),
+                            const SizedBox(width: DS.s12),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(r.$2, style: DS.body(12, w: FontWeight.w600, c: DS.inkSoft)),
+                                Text(r.$3, style: DS.body(14, w: FontWeight.w700)),
+                              ]),
+                            ),
+                          ]),
+                        ))
+                    .toList(),
               ),
             ),
-            if (ngoData != null)
-              Container(
-                padding: const EdgeInsets.only(
-                    top: 16.0, left: 16.0, right: 16.0, bottom: 16.0),
-                height: 320,
-                width: 360,
-                child: Card(
-                  elevation: 4,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(20, 16 + MediaQuery.of(context).padding.top, 20, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'NGO Name: ${ngoData!['ngoName']}',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Mobile No: ${ngoData!['mobileNo']}',
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Email: ${ngoData!['email']}',
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Description: ${ngoData!['description']}',
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Address: ${ngoData!['address']}',
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'LinkedIn: ${ngoData!['linkedin']}',
-                          style: const TextStyle(fontSize: 16),
-                        ),
-                        if (!isVerified) const SizedBox(height: 4),
-                        const Text(
-                          'Please wait until you get verified',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.red,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
           ],
-        ),
+        ]),
       ),
     );
   }

@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:spoonshare/models/users/user.dart';
 import 'package:spoonshare/utils/ds.dart';
 
 /// Standard page shell for every form: title bar, scrolling body, safe padding.
@@ -307,7 +311,7 @@ class DashHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(children: [
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Hello, ${title ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: DS.display(26)),
+            Text('Hello, ${(title == null || title!.trim().isEmpty) ? (UserProfile().getFullName().isEmpty ? 'there' : UserProfile().getFullName().split(' ').first) : title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: DS.display(26)),
             const SizedBox(height: DS.s8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: DS.s12, vertical: 6),
@@ -317,4 +321,84 @@ class DashHeader extends StatelessWidget {
           ]),
         ),
       ]);
+}
+
+/// Friendly empty state for review / list screens.
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.title, this.body, this.icon = Icons.inbox_rounded});
+  final String title;
+  final String? body;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(DS.s32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 84,
+              height: 84,
+              decoration: const BoxDecoration(color: DS.saffronTint, shape: BoxShape.circle),
+              child: Icon(icon, size: 40, color: DS.saffronDeep),
+            ),
+            const SizedBox(height: DS.s20),
+            Text(title, textAlign: TextAlign.center, style: DS.display(22, w: FontWeight.w700)),
+            if (body != null) ...[
+              const SizedBox(height: DS.s8),
+              Text(body!, textAlign: TextAlign.center, style: DS.body(14, c: DS.inkSoft)),
+            ],
+          ]),
+        ),
+      );
+}
+
+/// Uploads [file] to Firebase Storage at [path]. Returns null when storage is
+/// unreachable or slow (the SDK otherwise retries for ten minutes), so forms can
+/// carry on without the photo instead of hanging on a spinner.
+Future<String?> uploadPhoto(File file, String path) async {
+  final ref = FirebaseStorage.instance.ref().child(path);
+  final task = ref.putFile(file);
+  try {
+    await task.timeout(const Duration(seconds: 20));
+    return await ref.getDownloadURL();
+  } on TimeoutException {
+    // Fire and forget: cancelling a task the SDK is stuck retrying can itself throw.
+    task.cancel().then((_) {}, onError: (_) {});
+    return null;
+  } catch (e) {
+    debugPrint('uploadPhoto failed: $e');
+    return null;
+  }
+}
+
+const photoSkippedNotice = 'Posted without the photo. Photo storage is not available right now.';
+
+const _noImage = Color(0xFFFFF1D6);
+
+/// ImageProvider that never throws on an empty URL (posts can exist without a photo).
+ImageProvider safeImage(Object? url) {
+  final u = '${url ?? ''}';
+  return u.startsWith('http') ? NetworkImage(u) as ImageProvider : MemoryImage(_transparentPixel);
+}
+
+final _transparentPixel = Uint8List.fromList(const [
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, 0xC4,
+  0x89, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0xF8, 0xFF, 0xFF, 0x3F,
+  0x00, 0x05, 0xFE, 0x02, 0xFE, 0xA7, 0x35, 0x81, 0x84, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4E,
+  0x44, 0xAE, 0x42, 0x60, 0x82,
+]);
+
+/// Network image with a tidy placeholder for missing or broken URLs.
+Widget netImage(Object? url, {double? height, double? width, BoxFit fit = BoxFit.cover}) {
+  final u = '${url ?? ''}';
+  Widget placeholder() => Container(
+        height: height,
+        width: width,
+        color: _noImage,
+        alignment: Alignment.center,
+        child: const Icon(Icons.restaurant_rounded, size: 40, color: DS.saffronDeep),
+      );
+  if (!u.startsWith('http')) return placeholder();
+  return Image.network(u, height: height, width: width, fit: fit, errorBuilder: (_, __, ___) => placeholder());
 }

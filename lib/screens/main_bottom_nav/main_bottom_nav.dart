@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:spoonshare/constants/app_constants.dart';
 import 'package:spoonshare/screens/admin/admin_home.dart';
 import 'package:spoonshare/screens/dashboard/dashboard_page.dart';
 import 'package:spoonshare/screens/donate/donate_page.dart';
@@ -72,71 +70,6 @@ class _MainBottomNavState extends State<MainBottomNav>
       default:
         return DashboardPage();
     }
-  }
-
-  List<BottomNavigationBarItem> _navBarsItems() {
-    final bool isIndividual = widget.role == 'Individual';
-
-    return [
-      BottomNavigationBarItem(
-        icon: SvgPicture.asset(
-          _tabController.index == 0
-              ? BottomBarIcons.home_filled
-              : BottomBarIcons.home,
-          width: 24,
-          height: 24,
-          color: _tabController.index == 0 ? AppColors.basePrimaryColor : null,
-        ),
-        label: "Home",
-      ),
-      BottomNavigationBarItem(
-        icon: SvgPicture.asset(
-          _tabController.index == 1
-              ? isIndividual
-                  ? BottomBarIcons.joined_filled
-                  : BottomBarIcons.dashboard_filled
-              : isIndividual
-                  ? BottomBarIcons.join
-                  : BottomBarIcons.dashboard,
-          width: 24,
-          height: 24,
-          color: _tabController.index == 1 ? AppColors.basePrimaryColor : null,
-        ),
-        label: isIndividual ? "Join" : "Dashboard",
-      ),
-      BottomNavigationBarItem(
-        icon: SvgPicture.asset(
-          _tabController.index == 2
-              ? BottomBarIcons.donate_filled
-              : BottomBarIcons.donate,
-          width: 24,
-          height: 24,
-        ),
-        label: "Donate",
-      ),
-      BottomNavigationBarItem(
-        icon: SvgPicture.asset(
-          _tabController.index == 3
-              ? BottomBarIcons.recycle_filled
-              : BottomBarIcons.recycle,
-          width: 24,
-          height: 24,
-          color: _tabController.index == 3 ? AppColors.kGreenColor : null,
-        ),
-        label: "Recycle",
-      ),
-      BottomNavigationBarItem(
-        icon: SvgPicture.asset(
-          _tabController.index == 4
-              ? BottomBarIcons.profile_filled
-              : BottomBarIcons.profile,
-          width: 24,
-          height: 24,
-          color: _tabController.index == 4 ? AppColors.basePrimaryColor : null,
-        ),
-        label: "Profile",
-      ),
-    ];
   }
 
   Widget _bar() {

@@ -1,5 +1,8 @@
 // ignore_for_file: use_build_context_synchronously
 import 'package:flutter/material.dart';
+import 'package:spoonshare/utils/ds.dart';
+import 'package:spoonshare/widgets/form_kit.dart';
+import 'package:spoonshare/widgets/foodcards/food_tile.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
@@ -36,7 +39,7 @@ class _VerifySharedFoodState extends State<VerifySharedFood> {
     return Scaffold(
       appBar: AppBar(title: const Text('Verify Shared Free Food'), leading: const BackButton()),
       body: FutureBuilder<Position>(
-        future: Geolocator.getCurrentPosition(),
+        future: userPosition(),
         builder: (context, positionSnapshot) {
           if (positionSnapshot.connectionState == ConnectionState.waiting) {
             return Container(
@@ -44,7 +47,7 @@ class _VerifySharedFoodState extends State<VerifySharedFood> {
               child: const CircularProgressIndicator(),
             );
           } else if (positionSnapshot.hasError) {
-            return Text('Error: ${positionSnapshot.error}');
+            return const Center(child: Text('Turn on location to see nearby items.'));
           }
 
           Position userLocation = positionSnapshot.data!;
@@ -57,10 +60,13 @@ class _VerifySharedFoodState extends State<VerifySharedFood> {
               }
               if (snapshot.hasError) {
                 return Center(
-                  child: Text('Error: ${snapshot.error}'),
+                  child: Text('Could not load. Check your connection and try again.'),
                 );
               }
               var foodDocs = snapshot.data!.docs;
+              if (foodDocs.isEmpty) {
+                return const EmptyState(title: 'Nothing to verify', body: 'New shared meals waiting for approval show up here.');
+              }
      
               // Sort the food documents based on distance
               foodDocs.sort((a, b) {
@@ -104,20 +110,21 @@ class _VerifySharedFoodState extends State<VerifySharedFood> {
                         vertical: 8.0,
                         horizontal: 16.0,
                       ),
-                      color: const Color(0xFFFF9F1C),
+                      color: DS.surface,
+                      shadowColor: const Color(0x338A5A12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DS.rLg)),
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(16.0),
                         leading: CircleAvatar(
-                          backgroundImage: NetworkImage(
-                              (foodData as Map?)?['imageUrl'] ?? ''),
+                          backgroundImage: safeImage((foodData as Map?)?['imageUrl']),
                           radius: 30,
                         ),
                         title: Text(
                           (foodData)?['venue'] ?? 'No Venue',
                           style: const TextStyle(
                             fontSize: 18,
-                            fontFamily: 'DM Sans',
-                            color: Colors.white,
+                            fontFamily: 'PlusJakartaSans',
+                            color: DS.ink,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -125,7 +132,7 @@ class _VerifySharedFoodState extends State<VerifySharedFood> {
                           foodData?['address'] ?? 'No Address',
                           style: const TextStyle(
                               fontSize: 16,
-                              fontFamily: 'DM Sans',
+                              fontFamily: 'PlusJakartaSans',
                               color: Colors.white,
                               fontWeight: FontWeight.w400),
                         ),
@@ -186,8 +193,7 @@ class FoodDetailsPage extends StatelessWidget {
                         borderRadius: BorderRadius.all(
                       Radius.circular(50),
                     )),
-                    child: Image.network(
-                      foodData!['imageUrl'] ?? '',
+                    child: netImage(foodData!['imageUrl'],
                       height: 250,
                       width: 400,
                       fit: BoxFit.cover,

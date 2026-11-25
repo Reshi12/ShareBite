@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/request_section.dart';
 
 class FoodDetailsScreen extends StatelessWidget {
   final Map<String, dynamic> data;
@@ -73,7 +74,7 @@ class FoodDetailsScreen extends StatelessWidget {
                     color: DS.paper,
                     borderRadius: BorderRadius.vertical(top: Radius.circular(DS.rLg + 8)),
                   ),
-                  padding: const EdgeInsets.fromLTRB(DS.s20, DS.s24, DS.s20, 120),
+                  padding: const EdgeInsets.fromLTRB(DS.s20, DS.s32 + DS.s8, DS.s20, 120),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -91,6 +92,8 @@ class FoodDetailsScreen extends StatelessWidget {
                       _info(Icons.groups_2_outlined, 'Community', '${data['community'] ?? '—'}'),
                       _info(Icons.schedule_rounded, 'Available', when),
                       _info(Icons.place_outlined, 'Address', '${data['address'] ?? '—'}', last: true),
+                      const SizedBox(height: DS.s24),
+                      RequestSection(data: data),
                     ],
                   ),
                 ),

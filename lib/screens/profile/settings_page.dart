@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:spoonshare/multilingual.dart';
 import 'package:spoonshare/screens/auth/forgot_password.dart';
 import 'package:spoonshare/services/auth.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/language_menu.dart';
 
 class SettingPage extends StatelessWidget {
   final AuthService authService = AuthService();
@@ -39,9 +39,7 @@ class SettingPage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(DS.s20, DS.s8, DS.s20, DS.s32),
         children: [
           _group([
-            _tile(Icons.translate_rounded, 'Language', 'Change app language', () {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const MultilingualScreen()));
-            }),
+            _tile(Icons.translate_rounded, 'Language', 'Change app language', () {}, trailing: const LanguageMenu()),
             _tile(Icons.lock_reset_rounded, 'Change password', 'Get a reset link by email', () {
               Navigator.push(context, MaterialPageRoute(builder: (_) => ForgotPasswordScreen()));
             }),
@@ -79,7 +77,7 @@ class SettingPage extends StatelessWidget {
         ]),
       );
 
-  Widget _tile(IconData icon, String title, String? sub, VoidCallback onTap, {bool danger = false}) => ListTile(
+  Widget _tile(IconData icon, String title, String? sub, VoidCallback onTap, {bool danger = false, Widget? trailing}) => ListTile(
         onTap: onTap,
         minTileHeight: 64,
         contentPadding: const EdgeInsets.symmetric(horizontal: DS.s16),
@@ -94,6 +92,6 @@ class SettingPage extends StatelessWidget {
         ),
         title: Text(title, style: DS.body(15, w: FontWeight.w700, c: danger ? DS.chili : DS.ink)),
         subtitle: sub == null ? null : Text(sub, style: DS.body(12, c: DS.inkSoft)),
-        trailing: danger ? null : const Icon(Icons.chevron_right_rounded, color: DS.inkSoft),
+        trailing: trailing ?? (danger ? null : const Icon(Icons.chevron_right_rounded, color: DS.inkSoft)),
       );
 }

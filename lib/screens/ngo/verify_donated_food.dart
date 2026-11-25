@@ -1,6 +1,9 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'package:flutter/material.dart';
+import 'package:spoonshare/utils/ds.dart';
+import 'package:spoonshare/widgets/form_kit.dart';
+import 'package:spoonshare/widgets/foodcards/food_tile.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
@@ -29,7 +32,6 @@ class _VerifyDonatedFoodState extends State<VerifyDonatedFood> {
         .doc('donatefood')
         .collection('foodData')
         .where('verified', isEqualTo: false)
-        .orderBy('timestamp', descending: true)
         .snapshots();
   }
 
@@ -38,7 +40,7 @@ class _VerifyDonatedFoodState extends State<VerifyDonatedFood> {
     return Scaffold(
       appBar: AppBar(title: const Text('Verify Donated Food'), leading: const BackButton()),
       body: FutureBuilder<Position>(
-        future: Geolocator.getCurrentPosition(),
+        future: userPosition(),
         builder: (context, positionSnapshot) {
           if (positionSnapshot.connectionState == ConnectionState.waiting) {
             return Container(
@@ -46,7 +48,7 @@ class _VerifyDonatedFoodState extends State<VerifyDonatedFood> {
               child: const CircularProgressIndicator(),
             );
           } else if (positionSnapshot.hasError) {
-            return Text('Error: ${positionSnapshot.error}');
+            return const Center(child: Text('Turn on location to see nearby items.'));
           }
 
           Position userLocation = positionSnapshot.data!;
@@ -59,13 +61,18 @@ class _VerifyDonatedFoodState extends State<VerifyDonatedFood> {
               }
               if (snapshot.hasError) {
                 return Center(
-                  child: Text('Error: ${snapshot.error}'),
+                  child: Text('Could not load. Check your connection and try again.'),
                 );
               }
               var foodDocs = snapshot.data!.docs;
+              if (foodDocs.isEmpty) {
+                return const EmptyState(title: 'Nothing to verify', body: 'New donations waiting for approval show up here.');
+              }
               // Filter and sort food docs by location and verification status
               foodDocs = foodDocs.where((doc) {
-                GeoPoint foodLocation = doc['location'];
+                final loc = (doc.data() as Map)['location'];
+                if (loc is! GeoPoint) return false;
+                GeoPoint foodLocation = loc;
                 double distance = Geolocator.distanceBetween(
                   userLocation.latitude,
                   userLocation.longitude,
@@ -117,20 +124,22 @@ class _VerifyDonatedFoodState extends State<VerifyDonatedFood> {
                         vertical: 8.0,
                         horizontal: 16.0,
                       ),
-                      color: const Color(0xFFFF9F1C),
+                      color: DS.surface,
+                      shadowColor: const Color(0x338A5A12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(DS.rLg)),
                       child: ListTile(
                         contentPadding: const EdgeInsets.all(16.0),
                         leading: CircleAvatar(
                           backgroundImage:
-                              NetworkImage((foodData as Map?)?['image'] ?? ''),
+                              safeImage((foodData as Map?)?['image']),
                           radius: 30,
                         ),
                         title: Text(
                           (foodData)?['pickup'] ?? 'No Venue',
                           style: const TextStyle(
                             fontSize: 18,
-                            fontFamily: 'DM Sans',
-                            color: Colors.white,
+                            fontFamily: 'PlusJakartaSans',
+                            color: DS.ink,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -138,7 +147,7 @@ class _VerifyDonatedFoodState extends State<VerifyDonatedFood> {
                           foodData?['address'] ?? 'No Address',
                           style: const TextStyle(
                               fontSize: 16,
-                              fontFamily: 'DM Sans',
+                              fontFamily: 'PlusJakartaSans',
                               color: Colors.white,
                               fontWeight: FontWeight.w400),
                         ),
@@ -199,8 +208,7 @@ class FoodDetailsPage extends StatelessWidget {
                         borderRadius: BorderRadius.all(
                       Radius.circular(50),
                     )),
-                    child: Image.network(
-                      foodData!['image'] ?? '',
+                    child: netImage(foodData!['image'],
                       height: 250,
                       width: 400,
                       fit: BoxFit.cover,

@@ -31,6 +31,7 @@ class SavedStore {
 
 /// Search + chip filter shared by the three food lists.
 bool matchesFood(Map<String, dynamic> d, String query, String chip) {
+  if (d['closed'] == true) return false; // host closed this post
   final type = '${d['foodType'] ?? ''}'.toLowerCase();
   if (chip == 'Saved') {
     if (!SavedStore.ids.value.contains(SavedStore.idOf(d))) return false;

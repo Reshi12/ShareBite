@@ -9,12 +9,11 @@ import 'package:spoonshare/models/users/user.dart';
 import 'package:spoonshare/screens/donate/thank_you.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/utils/label_keys.dart';
-import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/address_picker.dart';
 import 'package:spoonshare/widgets/auto_complete.dart';
 import 'package:spoonshare/widgets/custom_text_field.dart';
 import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
-import 'package:firebase_storage/firebase_storage.dart' as firebase_storage;
 
 class ShareWaterScreenContent extends StatefulWidget {
   const ShareWaterScreenContent({super.key});
@@ -37,9 +36,6 @@ class _ShareWaterScreenContentState extends State<ShareWaterScreenContent> {
   @override
   void initState() {
     super.initState();
-    _addressController.addListener(() {
-      if (!_addressSelected) _suggest(_addressController.text);
-    });
   }
 
   @override
@@ -47,13 +43,6 @@ class _ShareWaterScreenContentState extends State<ShareWaterScreenContent> {
     _venueController.dispose();
     _addressController.dispose();
     super.dispose();
-  }
-
-  Future<void> _suggest(String input) async {
-    try {
-      final s = await PlaceApi.getSuggestions(input);
-      if (mounted) setState(() => listForPlaces = s);
-    } catch (_) {}
   }
 
   Future<void> handleListItemTap(int index) async {
@@ -75,7 +64,6 @@ class _ShareWaterScreenContentState extends State<ShareWaterScreenContent> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalization.of(context)!;
-    final showList = _addressController.text.isNotEmpty && !_addressSelected && listForPlaces.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -83,29 +71,22 @@ class _ShareWaterScreenContentState extends State<ShareWaterScreenContent> {
         const SizedBox(height: DS.s20),
         CustomTextField(label: l.translate(LabelKey.venueShareFoodForm)!, controller: _venueController),
         const SizedBox(height: DS.s16),
-        AppField(
+        AddressPicker(
           label: l.translate(LabelKey.enterAddress)!.replaceAll('*', '').trim(),
-          required: true,
           controller: _addressController,
-          icon: Icons.place_outlined,
-          hint: 'Start typing, then pick from the list',
-          onChanged: (_) {
-            if (_addressSelected) setState(() => _addressSelected = false);
-          },
-          suffix: _addressSelected ? const Icon(Icons.check_circle_rounded, color: DS.leaf, size: 20) : null,
+          onPicked: (p) => setState(() {
+            _addressSelected = p != null;
+            _lat = p?.lat;
+            _lng = p?.lng;
+          }),
         ),
-        if (showList)
-          SuggestionList(
-            items: listForPlaces.map((e) => '${e['description']}').toList(),
-            onTap: (i) => handleListItemTap(i),
-          ),
         SubmitBar(label: l.translate(LabelKey.submitButton)!, onPressed: submit, busy: _busy),
       ],
     );
   }
 
   Future<void> submit() async {
-    if (_imageFile == null || _venueController.text.trim().isEmpty || _addressController.text.trim().isEmpty) {
+    if (_venueController.text.trim().isEmpty || _addressController.text.trim().isEmpty) {
       showErrorSnackbar(context, 'Please fill all required fields.');
       return;
     }
@@ -117,11 +98,10 @@ class _ShareWaterScreenContentState extends State<ShareWaterScreenContent> {
     setState(() => _busy = true);
     try {
       final userId = FirebaseAuth.instance.currentUser!.uid;
-      final ref = firebase_storage.FirebaseStorage.instance
-          .ref()
-          .child('water/share_water/${userId}_${DateTime.now().millisecondsSinceEpoch}.jpg');
-      await ref.putFile(_imageFile!);
-      final imageUrl = await ref.getDownloadURL();
+      final imageUrl = _imageFile == null
+          ? ''
+          : (await uploadPhoto(_imageFile!, 'water/share_water/${userId}_${DateTime.now().millisecondsSinceEpoch}.jpg') ?? '');
+      if (_imageFile != null && imageUrl.isEmpty && mounted) showErrorSnackbar(context, photoSkippedNotice);
 
       await FirebaseFirestore.instance.collection('water').doc('sharedWater').collection('waterData').add({
         'userId': userId,
@@ -136,7 +116,8 @@ class _ShareWaterScreenContentState extends State<ShareWaterScreenContent> {
 
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ThankYouScreen()));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('submit failed: $e');
       if (mounted) showErrorSnackbar(context, 'Could not submit. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);

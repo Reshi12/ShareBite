@@ -1,386 +1,149 @@
 // ignore_for_file: use_build_context_synchronously
-
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:geolocator/geolocator.dart';
-import 'package:intl/intl.dart';
+import 'package:flutter/material.dart';
+import 'package:spoonshare/screens/recycle/my_pickups.dart';
+import 'package:spoonshare/screens/recycle/recycle_data.dart';
+import 'package:spoonshare/utils/ds.dart';
+import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
+/// Admin queue for recycling pickups: Pending → Scheduled → Collected.
 class VerifyRecycleFood extends StatefulWidget {
   const VerifyRecycleFood({Key? key}) : super(key: key);
 
   @override
-  _VerifyRecycleFoodState createState() => _VerifyRecycleFoodState();
+  State<VerifyRecycleFood> createState() => _VerifyRecycleFoodState();
 }
 
 class _VerifyRecycleFoodState extends State<VerifyRecycleFood> {
-  late Stream<QuerySnapshot> _foodStream;
+  static const _tabs = [
+    ('Pending', RecycleStatus.pending),
+    ('Scheduled', RecycleStatus.scheduled),
+    ('Done', RecycleStatus.completed),
+  ];
+  String _tab = RecycleStatus.pending;
 
-  @override
-  void initState() {
-    super.initState();
-    _foodStream = const Stream.empty();
-    _initializeFoodStream();
-  }
-
-  void _initializeFoodStream() {
-    _foodStream = FirebaseFirestore.instance
-        .collection('food')
-        .doc('recyclefood')
-        .collection('foodData')
-        .where('verified', isEqualTo: false)
-        .orderBy('timestamp', descending: true)
-        .snapshots();
+  Future<void> _set(DocumentReference ref, String status, String ok) async {
+    try {
+      await ref.update({'status': status});
+      if (mounted) showSuccessSnackbar(context, ok);
+    } catch (_) {
+      if (mounted) showErrorSnackbar(context, 'Could not update. Try again.');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Verify Recycle Food'), leading: const BackButton()),
-      body: FutureBuilder<Position>(
-        future: Geolocator.getCurrentPosition(),
-        builder: (context, positionSnapshot) {
-          if (positionSnapshot.connectionState == ConnectionState.waiting) {
-            return Container(
-              alignment: Alignment.center,
-              child: const CircularProgressIndicator(),
-            );
-          } else if (positionSnapshot.hasError) {
-            return Text('Error: ${positionSnapshot.error}');
-          }
-
-          Position userLocation = positionSnapshot.data!;
-
-          return StreamBuilder<QuerySnapshot>(
-            stream: _foodStream,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text('Error: ${snapshot.error}'),
+      appBar: AppBar(title: const Text('Recycle pickups'), leading: const BackButton()),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(DS.s20, DS.s4, DS.s20, DS.s12),
+          child: Row(
+            children: _tabs.map((t) {
+              final on = _tab == t.$2;
+              return Padding(
+                padding: const EdgeInsets.only(right: DS.s8),
+                child: ChoiceChip(
+                  label: Text(t.$1),
+                  selected: on,
+                  onSelected: (_) => setState(() => _tab = t.$2),
+                  showCheckmark: false,
+                  selectedColor: DS.saffron,
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: recycleRequests().where('status', isEqualTo: _tab).snapshots(),
+            builder: (context, snap) {
+              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+              final docs = [...snap.data!.docs]..sort((a, b) => '${a.data()['date']}'.compareTo('${b.data()['date']}'));
+              if (docs.isEmpty) {
+                return EmptyState(
+                  title: _tab == RecycleStatus.pending ? 'Nothing waiting' : 'Nothing here yet',
+                  body: 'Recycling requests in this state show up here.',
+                  icon: Icons.recycling_rounded,
                 );
               }
-              var foodDocs = snapshot.data!.docs;
-              // Filter and sort food docs by location and verification status
-              foodDocs = foodDocs.where((doc) {
-                GeoPoint foodLocation = doc['location'];
-                double distance = Geolocator.distanceBetween(
-                  userLocation.latitude,
-                  userLocation.longitude,
-                  foodLocation.latitude,
-                  foodLocation.longitude,
-                );
-                return distance <= 30000;
-              }).toList();
-
-              // Sort the food documents based on distance
-              foodDocs.sort((a, b) {
-                GeoPoint foodALocation = a['location'];
-                GeoPoint foodBLocation = b['location'];
-
-                double distanceA = Geolocator.distanceBetween(
-                  userLocation.latitude,
-                  userLocation.longitude,
-                  foodALocation.latitude,
-                  foodALocation.longitude,
-                );
-
-                double distanceB = Geolocator.distanceBetween(
-                  userLocation.latitude,
-                  userLocation.longitude,
-                  foodBLocation.latitude,
-                  foodBLocation.longitude,
-                );
-
-                return distanceA.compareTo(distanceB);
-              });
-
-              return ListView.builder(
-                itemCount: foodDocs.length,
-                itemBuilder: (context, index) {
-                  Object? foodData = foodDocs[index].data();
-                  return GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              FoodDetailsPage(foodDoc: foodDocs[index]),
-                        ),
-                      );
-                    },
-                    child: Card(
-                      elevation: 4,
-                      margin: const EdgeInsets.symmetric(
-                        vertical: 8.0,
-                        horizontal: 16.0,
-                      ),
-                      color: const Color(0xFFFF9F1C),
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.all(16.0),
-                        leading: CircleAvatar(
-                          backgroundImage:
-                              NetworkImage((foodData as Map?)?['image'] ?? ''),
-                          radius: 30,
-                        ),
-                        title: Text(
-                          (foodData)?['pickup'] ?? 'No Venue',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontFamily: 'DM Sans',
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        subtitle: Text(
-                          foodData?['address'] ?? 'No Address',
-                          style: const TextStyle(
-                              fontSize: 16,
-                              fontFamily: 'DM Sans',
-                              color: Colors.white,
-                              fontWeight: FontWeight.w400),
-                        ),
-                        trailing: const Icon(Icons.arrow_forward),
-                      ),
-                    ),
-                  );
-                },
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(DS.s20, 0, DS.s20, DS.s32),
+                children: docs.map(_card).toList(),
               );
             },
-          );
-        },
-      ),
-      
+          ),
+        ),
+      ]),
     );
   }
-}
 
-class FoodDetailsPage extends StatelessWidget {
-  final QueryDocumentSnapshot foodDoc;
-
-  const FoodDetailsPage({Key? key, required this.foodDoc}) : super(key: key);
-
-  String _formatDate(String date) {
-    final inputFormat = DateFormat('yyyy-MM-dd');
-    final outputFormat = DateFormat('dd-MM-yyyy');
-    final formattedDate = outputFormat.format(inputFormat.parse(date));
-    return formattedDate;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Object? foodData = foodDoc.data();
-    return Scaffold(
-      appBar: AppBar(title: Text((foodData as Map?)?['pickup'] ?? 'No Venue'), leading: const BackButton()),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: double.infinity,
-              decoration: ShapeDecoration(
-                shape: RoundedRectangleBorder(
-                  side: BorderSide(
-                    width: 2,
-                    color: Colors.black.withOpacity(0.1),
-                  ),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(
-                        borderRadius: BorderRadius.all(
-                      Radius.circular(50),
-                    )),
-                    child: Image.network(
-                      foodData!['image'] ?? '',
-                      height: 250,
-                      width: 400,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'Pickup: ${foodData['pickup'] ?? ''}',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'Uploaded By: ${foodData['fullName'] ?? ''}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'Location: ${foodData['address'] ?? ''}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'Food life: ${foodData['foodlife'] ?? ''}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'Food Quantity: ${foodData['foodquantity'] ?? ''}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'food Description: ${foodData['fooddescription'] ?? ''}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Text(
-                      'Food Type: ${foodData['foodType'] ?? ''}',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    child: Table(
-                      defaultVerticalAlignment:
-                          TableCellVerticalAlignment.middle,
-                      border: TableBorder.all(
-                        color: Colors.grey,
-                        width: 1.0,
-                      ),
-                      children: [
-                        TableRow(
-                          children: [
-                            TableCell(
-                              child: _buildCell('From'),
-                            ),
-                            TableCell(
-                              child: _buildCell('To'),
-                            ),
-                          ],
-                        ),
-                        TableRow(
-                          children: [
-                            TableCell(
-                              child: _buildCell(
-                                  _formatDate('${foodData['date'] ?? ''}')),
-                            ),
-                            TableCell(
-                              child:
-                                  _buildCell(('${foodData['toTime'] ?? ''}')),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(50),
-                          ),
-                        ),
-                        onPressed: () => _verifyFood(foodDoc, context),
-                        child: const Text('Verify'),
-                      ),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(50),
-                          ),
-                        ),
-                        onPressed: () => _deleteFood(foodDoc, context),
-                        child: const Text('Don\'t Verify'),
-                      ),
-                    ],
-                  ),
-                ],
+  Widget _card(QueryDocumentSnapshot<Map<String, dynamic>> x) {
+    final r = x.data();
+    final status = '${r['status']}';
+    final phone = '${r['phone'] ?? ''}';
+    return Container(
+      margin: const EdgeInsets.only(bottom: DS.s12),
+      padding: const EdgeInsets.all(DS.s16),
+      decoration: BoxDecoration(color: DS.surface, borderRadius: BorderRadius.circular(DS.rLg), boxShadow: DS.lift),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(recycleSummary(r), style: DS.body(15, w: FontWeight.w800))),
+          recycleStatusChip(status),
+        ]),
+        const SizedBox(height: DS.s8),
+        Text('${r['fullName'] ?? ''}  •  ${r['weight']}', style: DS.body(13, w: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(recycleWhen(r), style: DS.body(13, c: DS.inkSoft)),
+        const SizedBox(height: 4),
+        Text('${r['address']}', style: DS.body(13, c: DS.inkSoft)),
+        if ('${r['notes'] ?? ''}'.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text('“${r['notes']}”', style: DS.body(13, c: DS.inkSoft)),
+        ],
+        if (phone.isNotEmpty)
+          InkWell(
+            onTap: () => openUrl('tel:$phone'),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.call_outlined, size: 16, color: DS.saffronDeep),
+                const SizedBox(width: 6),
+                Text(phone, style: DS.body(13, w: FontWeight.w700, c: DS.saffronDeep)),
+              ]),
+            ),
+          ),
+        const SizedBox(height: DS.s8),
+        if (status == RecycleStatus.pending)
+          Row(children: [
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => _set(x.reference, RecycleStatus.rejected, 'Request declined.'),
+                child: const Text('Decline'),
               ),
             ),
-          ],
-        ),
-      ),
-      
+            const SizedBox(width: DS.s12),
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                onPressed: () => _set(x.reference, RecycleStatus.scheduled, 'Pickup scheduled.'),
+                child: const Text('Schedule'),
+              ),
+            ),
+          ])
+        else if (status == RecycleStatus.scheduled)
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => _set(x.reference, RecycleStatus.completed, 'Marked as collected.'),
+              child: const Text('Mark as collected'),
+            ),
+          ),
+      ]),
     );
   }
-}
-
-// Function to handle verification logic
-Future<void> _verifyFood(DocumentSnapshot foodDoc, BuildContext context) async {
-  try {
-    await FirebaseFirestore.instance
-        .collection('food')
-        .doc('recyclefood')
-        .collection('foodData')
-        .doc(foodDoc.id)
-        .update({'verified': true});
-    showSuccessSnackbar(context, 'Food verified successfully');
-    Navigator.pop(context);
-  } catch (e) {
-    showErrorSnackbar(context, 'Error verifying food');
-  }
-}
-
-// Function to handle deletion logic
-Future<void> _deleteFood(DocumentSnapshot foodDoc, BuildContext context) async {
-  try {
-    await FirebaseFirestore.instance
-        .collection('food')
-        .doc('recyclefood')
-        .collection('foodData')
-        .doc(foodDoc.id)
-        .delete();
-    showSuccessSnackbar(context, 'Food deleted successfully');
-    Navigator.pop(context);
-  } catch (e) {
-    showErrorSnackbar(context, 'Error deleting food');
-  }
-}
-
-Widget _buildCell(String text) {
-  return Padding(
-    padding: const EdgeInsets.all(8.0),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.bold,
-      ),
-    ),
-  );
 }

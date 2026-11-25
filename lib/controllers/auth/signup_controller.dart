@@ -150,38 +150,6 @@ class SignUpController {
     prefs.setString('organisation', organisation);
   }
 
-  void _showEmailVerificationDialog(BuildContext? context) {
-    // Show a dialog with an option to resend the verification email
-    showDialog(
-      context: context!,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Email Verification'),
-          content: const Text(
-            'Please verify your email by clicking the verification link sent to your email address. If you haven\'t received the email, you can resend it.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () async {
-                // Resend verification email
-                await _auth.currentUser!.sendEmailVerification();
-                Navigator.pop(context);
-                _showSuccessSnackbar(context, 'Verification email resent');
-              },
-              child: const Text('Resend Email'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   bool _isValidInput(String value, String field, BuildContext? context) {
     if (value.isEmpty) {
       _showErrorSnackbar(context, 'Invalid $field');

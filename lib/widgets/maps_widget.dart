@@ -9,10 +9,10 @@ import 'package:location/location.dart' as location;
 import 'package:permission_handler/permission_handler.dart';
 import 'package:spoonshare/screens/fooddetails/food_details.dart';
 import 'package:spoonshare/screens/fooddetails/water_details.dart';
+import 'package:spoonshare/utils/bengaluru.dart';
 import 'package:spoonshare/utils/ds.dart';
 
-/// Bengaluru, used when live location is denied or unavailable.
-const _bengaluru = LatLng(12.9716, 77.5946);
+const _bengaluru = bengaluruCenter;
 
 // Quiet basemap: hide business/transit clutter so our markers read first.
 const _mapStyle = '''
@@ -58,7 +58,8 @@ class _MapsWidgetState extends State<MapsWidget> {
       final status = await Permission.location.request();
       if (!status.isGranted) return;
       final l = await location.Location().getLocation().timeout(const Duration(seconds: 8));
-      if (l.latitude != null && l.longitude != null) {
+      // Use the live fix only inside Bengaluru; otherwise stay centred on the city.
+      if (l.latitude != null && l.longitude != null && inBengaluru(l.latitude!, l.longitude!)) {
         _center = LatLng(l.latitude!, l.longitude!);
         _live = true;
       }
@@ -103,6 +104,8 @@ class _MapsWidgetState extends State<MapsWidget> {
       final food = await db.collection('food').doc('sharedfood').collection('foodData').get();
       for (final doc in food.docs) {
         final d = doc.data();
+        d['id'] = doc.id;
+        if (d['closed'] == true) continue;
         final GeoPoint g = d['location'];
         final daily = d['dailyActive'] ?? true;
         if (!(d['verified'] ?? true)) continue;
@@ -176,6 +179,8 @@ class _MapsWidgetState extends State<MapsWidget> {
               GoogleMap(
                 initialCameraPosition: CameraPosition(target: _center, zoom: 13),
                 style: _mapStyle,
+                cameraTargetBounds: CameraTargetBounds(bengaluruBounds),
+                minMaxZoomPreference: const MinMaxZoomPreference(10, 19),
                 onMapCreated: (c) => _map = c,
                 markers: _visible,
                 myLocationEnabled: _live,

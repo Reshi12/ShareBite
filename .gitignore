@@ -63,3 +63,12 @@ graphify-out/
 .graphify*
 *.graphify*
 
+# Secrets: keep out of git (copy the *.example files and fill in)
+env.json
+keystore.jks
+*.jks
+*.keystore
+android/key.properties
+android/secrets.properties
+android/app/google-services.json
+lib/firebase_options.dart

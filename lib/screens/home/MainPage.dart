@@ -90,7 +90,7 @@ class _MainPageState extends State<MainPage>
             label,
             style: const TextStyle(
               fontSize: 7,
-              fontFamily: 'Roboto',
+              fontFamily: 'PlusJakartaSans',
               fontWeight: FontWeight.w700,
             ),
           ),

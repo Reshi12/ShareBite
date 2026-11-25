@@ -25,6 +25,7 @@ class AppField extends StatefulWidget {
     this.required = false,
     this.errorText,
     this.onChanged,
+    this.focusNode,
   });
 
   final String label;
@@ -44,6 +45,7 @@ class AppField extends StatefulWidget {
   final bool required;
   final String? errorText;
   final ValueChanged<String>? onChanged;
+  final FocusNode? focusNode;
 
   @override
   State<AppField> createState() => _AppFieldState();
@@ -64,6 +66,7 @@ class _AppFieldState extends State<AppField> {
         const SizedBox(height: DS.s8),
         TextField(
           controller: widget.controller,
+          focusNode: widget.focusNode,
           obscureText: widget.password && _hidden,
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,

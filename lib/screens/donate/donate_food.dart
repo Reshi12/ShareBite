@@ -9,7 +9,7 @@ import 'package:spoonshare/models/users/user.dart';
 import 'package:spoonshare/screens/donate/thank_you.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/utils/label_keys.dart';
-import 'package:spoonshare/widgets/app_field.dart';
+import 'package:spoonshare/widgets/address_picker.dart';
 import 'package:spoonshare/widgets/auto_complete.dart';
 import 'package:spoonshare/widgets/custom_text_field.dart';
 import 'package:spoonshare/widgets/form_kit.dart';
@@ -55,7 +55,6 @@ class _DonateFoodScreenContentState extends State<DonateFoodScreenContent> {
   @override
   void initState() {
     super.initState();
-    _addressController.addListener(onModify);
   }
 
   @override
@@ -106,7 +105,6 @@ class _DonateFoodScreenContentState extends State<DonateFoodScreenContent> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalization.of(context)!;
-    final showList = _addressController.text.isNotEmpty && !_addressSelected && listForPlaces.isNotEmpty;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,25 +113,15 @@ class _DonateFoodScreenContentState extends State<DonateFoodScreenContent> {
         const SizedBox(height: DS.s20),
         CustomTextField(label: l.translate(LabelKey.pickupLocation)!, controller: _pickuplocationController),
         const SizedBox(height: DS.s16),
-        AppField(
+        AddressPicker(
           label: l.translate(LabelKey.pickupAddress)!.replaceAll('*', '').trim(),
-          required: true,
           controller: _addressController,
-          icon: Icons.place_outlined,
-          hint: 'Start typing, then pick from the list',
-          onChanged: (_) {
-            // Editing after a pick means the saved coordinates are stale.
-            if (_addressSelected) setState(() => _addressSelected = false);
-          },
-          suffix: _addressSelected
-              ? const Icon(Icons.check_circle_rounded, color: DS.leaf, size: 20)
-              : null,
+          onPicked: (p) => setState(() {
+            _addressSelected = p != null;
+            _lat = p?.lat;
+            _lng = p?.lng;
+          }),
         ),
-        if (showList)
-          SuggestionList(
-            items: listForPlaces.map((e) => '${e['description']}').toList(),
-            onTap: (i) => handleListItemTap(i),
-          ),
         const SizedBox(height: DS.s16),
         CustomTextField(label: l.translate(LabelKey.foodLife)!, controller: _foodlifeController, hint: 'e.g. 6 hours'),
         const SizedBox(height: DS.s16),
@@ -194,8 +182,7 @@ class _DonateFoodScreenContentState extends State<DonateFoodScreenContent> {
 
   Future<void> submitFood() async {
     final l = AppLocalization.of(context)!;
-    if (_imageFile == null ||
-        _selectedFoodType.isEmpty ||
+    if (_selectedFoodType.isEmpty ||
         _pickuplocationController.text.trim().isEmpty ||
         _foodlifeController.text.trim().isEmpty ||
         _fooddescriptionController.text.trim().isEmpty ||
@@ -215,7 +202,10 @@ class _DonateFoodScreenContentState extends State<DonateFoodScreenContent> {
     try {
       final userId = FirebaseAuth.instance.currentUser!.uid;
       final fullName = UserProfile().getFullName();
-      final imageUrl = await uploadImageToFirebaseStorage(_imageFile, userId);
+      final imageUrl = _imageFile == null
+          ? ''
+          : (await uploadPhoto(_imageFile!, 'food/donate_food/${userId}_${DateTime.now().millisecondsSinceEpoch}.jpg') ?? '');
+      if (_imageFile != null && imageUrl.isEmpty && mounted) showErrorSnackbar(context, photoSkippedNotice);
 
       await FirebaseFirestore.instance.collection('food').doc('donatefood').collection('foodData').add({
         'userId': userId,
@@ -236,7 +226,8 @@ class _DonateFoodScreenContentState extends State<DonateFoodScreenContent> {
 
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ThankYouScreen()));
-    } catch (_) {
+    } catch (e) {
+      debugPrint('submit failed: $e');
       if (mounted) showErrorSnackbar(context, 'Could not submit. Check your connection and try again.');
     } finally {
       if (mounted) setState(() => _busy = false);
