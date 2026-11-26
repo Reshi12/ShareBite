@@ -60,7 +60,6 @@ class FoodTile extends StatefulWidget {
     super.key,
     required this.data,
     required this.uploadTime,
-    required this.verified,
     required this.distanceM,
     required this.onTap,
     required this.onShare,
@@ -69,7 +68,6 @@ class FoodTile extends StatefulWidget {
 
   final Map<String, dynamic> data;
   final String uploadTime;
-  final bool verified;
   final double? distanceM;
   final VoidCallback onTap;
   final VoidCallback onShare;
@@ -146,17 +144,13 @@ class _FoodTileState extends State<FoodTile> {
                             ),
                           ),
                         ),
-                        Positioned(
-                          top: DS.s12,
-                          left: DS.s12,
-                          child: widget.past
-                              ? _pill(AppLocalization.of(context)!.tr('ended', 'Ended'),
-                                  DS.ink.withValues(alpha: 0.78), Colors.white, Icons.history_rounded)
-                              : (widget.verified
-                                  ? _pill(AppLocalization.of(context)!.tr('ngoVerified', 'NGO verified'), DS.leaf,
-                                      Colors.white, Icons.verified_rounded)
-                                  : const SizedBox.shrink()),
-                        ),
+                        if (widget.past)
+                          Positioned(
+                            top: DS.s12,
+                            left: DS.s12,
+                            child: _pill(AppLocalization.of(context)!.tr('ended', 'Ended'),
+                                DS.ink.withValues(alpha: 0.78), Colors.white, Icons.history_rounded),
+                          ),
                         Positioned(
                           top: DS.s8,
                           right: DS.s8,

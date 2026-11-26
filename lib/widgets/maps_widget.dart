@@ -107,9 +107,7 @@ class _MapsWidgetState extends State<MapsWidget> {
         d['id'] = doc.id;
         if (d['closed'] == true) continue;
         final GeoPoint g = d['location'];
-        final daily = d['dailyActive'] ?? true;
-        if (!(d['verified'] ?? true)) continue;
-        if (!daily && _isPast(d)) continue;
+        if (_isPast(d)) continue;
         _food.add(Marker(
           markerId: MarkerId('food_${doc.id}'),
           position: LatLng(g.latitude, g.longitude),

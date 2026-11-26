@@ -29,7 +29,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
   final _imageController = TextEditingController();
   final _venueController = TextEditingController();
   final _addressController = TextEditingController();
-  final _communityController = TextEditingController();
   final _dateController = TextEditingController();
   final _timeController = TextEditingController();
   final _toDateController = TextEditingController();
@@ -37,7 +36,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
 
   File? _imageFile;
   String _selectedFoodType = '';
-  bool _isActive = false;
   double? _lat;
   double? _lng;
   bool _addressSelected = false;
@@ -64,7 +62,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
       _imageController,
       _venueController,
       _addressController,
-      _communityController,
       _dateController,
       _timeController,
       _toDateController,
@@ -145,8 +142,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
             _lng = p?.lng;
           }),
         ),
-        const SizedBox(height: DS.s16),
-        CustomTextField(label: l.translate(LabelKey.forwhom)!, controller: _communityController),
         const SizedBox(height: DS.s24),
         Text('When is it available?', style: DS.display(18, w: FontWeight.w700)),
         const SizedBox(height: DS.s12),
@@ -174,22 +169,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
             DropdownMenuItem(value: 'both', child: Text(l.translate(LabelKey.foodBoth)!)),
           ],
         ),
-        const SizedBox(height: DS.s16),
-        Container(
-          padding: const EdgeInsets.fromLTRB(DS.s16, DS.s4, DS.s8, DS.s4),
-          decoration: BoxDecoration(
-            color: DS.surface,
-            borderRadius: BorderRadius.circular(DS.rMd),
-            border: Border.all(color: DS.line),
-          ),
-          child: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('Served every day', style: DS.body(15, w: FontWeight.w700)),
-            subtitle: Text('Shows under "Daily active" and never expires.', style: DS.body(12, c: DS.inkSoft)),
-            value: _isActive,
-            onChanged: (v) => setState(() => _isActive = v),
-          ),
-        ),
         SubmitBar(label: l.translate(LabelKey.submitButton)!, onPressed: submitFood, busy: _busy),
       ],
     );
@@ -199,7 +178,6 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
     if (_selectedFoodType.isEmpty ||
         _venueController.text.trim().isEmpty ||
         _addressController.text.trim().isEmpty ||
-        _communityController.text.trim().isEmpty ||
         _dateController.text.isEmpty ||
         _timeController.text.isEmpty ||
         _toDateController.text.isEmpty ||
@@ -239,19 +217,23 @@ class _ShareFoodScreenContentState extends State<ShareFoodScreenContent> {
         'venue': _venueController.text.trim(),
         'address': _addressController.text,
         'location': GeoPoint(_lat!, _lng!),
-        'community': _communityController.text.trim(),
         'foodType': _selectedFoodType,
         'date': _dateController.text,
         'time': _timeController.text,
         'toDate': _toDateController.text,
         'toTime': _toTimeController.text,
-        'dailyActive': _isActive,
-        'verified': false,
         'timestamp': FieldValue.serverTimestamp(),
       });
 
       if (!mounted) return;
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ThankYouScreen()));
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const ThankYouScreen(
+            subtitle: 'Your meal is live. People nearby can now find and request it.',
+          ),
+        ),
+      );
     } catch (e) {
       debugPrint('submit failed: $e');
       if (mounted) showErrorSnackbar(context, 'Could not submit. Check your connection and try again.');
@@ -278,7 +260,7 @@ class ShareFoodScreen extends StatelessWidget {
     final l = AppLocalization.of(context)!;
     return FormPage(
       title: l.translate(LabelKey.shareFreeFoodForm)!,
-      subtitle: 'List a free meal so people nearby can find it. An NGO verifies it first.',
+      subtitle: 'List a free meal so people nearby can find it.',
       child: const ShareFoodScreenContent(),
     );
   }

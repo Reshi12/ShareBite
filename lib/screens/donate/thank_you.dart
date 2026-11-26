@@ -4,7 +4,8 @@ import 'package:spoonshare/screens/home/home.dart';
 import 'package:spoonshare/utils/ds.dart';
 
 class ThankYouScreen extends StatefulWidget {
-  const ThankYouScreen({Key? key}) : super(key: key);
+  const ThankYouScreen({Key? key, this.subtitle}) : super(key: key);
+  final String? subtitle;
 
   @override
   State<ThankYouScreen> createState() => _ThankYouScreenState();
@@ -67,7 +68,7 @@ class _ThankYouScreenState extends State<ThankYouScreen> with SingleTickerProvid
                   Text('Thank you for giving', style: DS.display(32), textAlign: TextAlign.center),
                   const SizedBox(height: DS.s12),
                   Text(
-                    'Your submission is in. Once it is verified, people nearby will be able to find it.',
+                    widget.subtitle ?? 'Your submission is in. Once it is verified, people nearby will be able to find it.',
                     textAlign: TextAlign.center,
                     style: DS.body(15, c: DS.inkSoft, h: 1.5),
                   ),

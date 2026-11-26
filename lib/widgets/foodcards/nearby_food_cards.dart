@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
-import 'package:spoonshare/constants/app_constants.dart';
 import 'package:spoonshare/screens/fooddetails/food_details.dart';
-import 'package:spoonshare/utils/app_text_style.dart';
 import 'package:spoonshare/widgets/foodcards/food_tile.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:http/http.dart' as http;
@@ -40,14 +37,13 @@ class NearbyFoodCard extends StatelessWidget {
     );
   }
 
-  Widget buildCard(Map<String, dynamic> data, String uploadTime,
-      bool isNGOVerified, Position userLocation) {
+  Widget buildCard(
+      Map<String, dynamic> data, String uploadTime, Position userLocation) {
     final GeoPoint loc = data['location'];
     return Builder(
       builder: (context) => FoodTile(
         data: data,
         uploadTime: uploadTime,
-        verified: isNGOVerified,
         past: false,
         distanceM: Geolocator.distanceBetween(userLocation.latitude,
             userLocation.longitude, loc.latitude, loc.longitude),
@@ -91,10 +87,8 @@ class NearbyFoodCard extends StatelessWidget {
 
             Position userLocation = positionSnapshot.data!;
 
-            // Filter and sort food docs by location and verification status
+            // Filter and sort food docs by location and expiry
             foodDocs = foodDocs.where((doc) {
-              bool isDailyActive = doc.data()['dailyActive'] ??
-                  true; // Check if dailyactive is true
               GeoPoint foodLocation = doc.data()['location'];
               double distance = Geolocator.distanceBetween(
                 userLocation.latitude,
@@ -102,17 +96,7 @@ class NearbyFoodCard extends StatelessWidget {
                 foodLocation.latitude,
                 foodLocation.longitude,
               );
-
-              if (!isDailyActive) {
-                bool isFoodPast =
-                    isPast(doc.data()); // Check if the food item is past
-                return true &&
-                    distance <= 30000 &&
-                    !isFoodPast; // Show if not past and not dailyactive
-              } else {
-                return true &&
-                    distance <= 30000; // Show if dailyactive is true
-              }
+              return distance <= 30000 && !isPast(doc.data());
             }).toList();
 
             return Column(
@@ -128,12 +112,10 @@ class NearbyFoodCard extends StatelessWidget {
                           final Timestamp timestamp = data['timestamp'] is Timestamp ? data['timestamp'] : Timestamp.now();
                           String uploadTime =
                               calculateTimeDifference(timestamp);
-                          bool isNGOVerified = data['verified'] ?? false;
 
                           return GestureDetector(
                             onTap: () => _navigateToFoodDetails(context, data),
-                            child: buildCard(
-                                data, uploadTime, isNGOVerified, userLocation),
+                            child: buildCard(data, uploadTime, userLocation),
                           );
                         }),
                       ]),
@@ -171,45 +153,15 @@ class NearbyFoodCard extends StatelessWidget {
   }
 }
 
-Widget ngoVerifiedWidget() {
-  return Container(
-    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-    decoration: ShapeDecoration(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(50.r),
-        ),
-        color: AppColors.kGreenColor),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Icon(
-          Icons.check_circle_outline,
-          color: AppColors.kWhiteColor,
-        ),
-        SizedBox(
-          width: 4.w,
-        ),
-        Text(
-          "NGO VERIFIED",
-          style:
-              AppTextStyle.regularSmall.copyWith(color: AppColors.kWhiteColor),
-        ),
-      ],
-    ),
-  );
-}
-
 Future<void> _shareImageFromUrl(
     String imageUrl,
     String venue,
     String foodType,
     String address,
-    String community,
     String fromdate,
     String fromtime,
     String todate,
     String totime,
-    bool dailyactive,
     GeoPoint location) async {
   try {
     http.Response response = await http.get(Uri.parse(imageUrl));
@@ -231,9 +183,8 @@ Future<void> _shareImageFromUrl(
       [XFile(imageFile.path)],
       text: '''
 Check out this free food at $venue.
-They are offering $foodType, at $address, for the community $community.
+They are offering $foodType, at $address.
 The food will be available from $fromdate $fromtime to $todate $totime.
-Daily Active: $dailyactive
 
 You can directly go and have food : $googleMapsUrl,
 
@@ -252,14 +203,12 @@ void _shareFoodCard(Map<String, dynamic> data) {
   String imageUrl = data['imageUrl'] ?? '';
   String foodType = data['foodType'];
   String address = data['address'];
-  String community = data['community'] ?? 'N/A';
-  bool dailyActive = data['dailyActive'];
   String fromdate = data['date'] ?? '';
   String fromtime = data['time'] ?? '';
   String todate = data['toDate'] ?? '';
   String totime = data['toTime'] ?? '';
   GeoPoint location = data['location'];
 
-  _shareImageFromUrl(imageUrl, venue, foodType, address, community, fromdate,
-      fromtime, todate, totime, dailyActive, location);
+  _shareImageFromUrl(imageUrl, venue, foodType, address, fromdate, fromtime,
+      todate, totime, location);
 }

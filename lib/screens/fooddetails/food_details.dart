@@ -31,11 +31,8 @@ class FoodDetailsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = '${data['foodType'] ?? 'Meal'}';
     final veg = type.toLowerCase().contains('veg') && !type.toLowerCase().contains('non');
-    final daily = data['dailyActive'] ?? false;
-    final verified = data['verified'] ?? false;
-    final when = daily
-        ? 'Every day  •  ${data['time'] ?? ''} – ${data['toTime'] ?? ''}'
-        : '${_date(data['date'])}, ${data['time'] ?? ''}\nto ${_date(data['toDate'])}, ${data['toTime'] ?? ''}';
+    final when =
+        '${_date(data['date'])}, ${data['time'] ?? ''}\nto ${_date(data['toDate'])}, ${data['toTime'] ?? ''}';
 
     return Scaffold(
       body: Stack(
@@ -84,13 +81,9 @@ class FoodDetailsScreen extends StatelessWidget {
                       Wrap(spacing: DS.s8, runSpacing: DS.s8, children: [
                         _tag(type, veg ? DS.leafTint : DS.chili.withValues(alpha: 0.1), veg ? DS.leaf : DS.chili,
                             Icons.circle),
-                        if (verified) _tag('NGO verified', DS.leafTint, DS.leaf, Icons.verified_rounded),
-                        _tag(daily ? 'Daily' : 'One-time', DS.saffronTint, DS.saffronDeep,
-                            daily ? Icons.event_repeat_rounded : Icons.event_rounded),
                       ]),
                       const SizedBox(height: DS.s24),
                       _info(Icons.person_outline_rounded, 'Hosted by', '${data['fullName'] ?? '—'}'),
-                      _info(Icons.groups_2_outlined, 'Community', '${data['community'] ?? '—'}'),
                       _info(Icons.schedule_rounded, 'Available', when),
                       _info(Icons.place_outlined, 'Address', '${data['address'] ?? '—'}', last: true),
                       const SizedBox(height: DS.s24),

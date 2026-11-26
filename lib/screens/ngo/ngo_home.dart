@@ -7,7 +7,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:spoonshare/screens/ngo/ngo_information.dart';
 import 'package:spoonshare/screens/ngo/verify_donated_food.dart';
-import 'package:spoonshare/screens/ngo/verify_shared_food.dart';
 import 'package:spoonshare/screens/ngo/volunteer_management.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
@@ -109,14 +108,6 @@ class _NGOHomeScreenState extends State<NGOHomeScreen> {
             const SizedBox(height: 32),
             DashHeader(title: organization, role: role),
             const SizedBox(height: 24),
-            _buildCard(
-              context: context,
-              title: 'Verify Shared Free Food',
-              description: 'Verify shared free food items from donors.',
-              icon: Icons.fastfood,
-              page: const VerifySharedFood(),
-            ),
-            const SizedBox(height: 16),
             _buildCard(
               context: context,
               title: 'Verify Donated Free Food',

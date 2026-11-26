@@ -143,12 +143,11 @@ class MyPostsScreen extends StatelessWidget {
             children: docs.map((x) {
               final d = x.data();
               final closed = d['closed'] == true;
-              final verified = d['verified'] == true;
               return _tile(
                 title: '${d['venue'] ?? 'Meal'}',
                 subtitle: '${d['address'] ?? ''}',
                 image: '${d['imageUrl'] ?? ''}',
-                trailing: _postChip(closed, verified),
+                trailing: _postChip(closed),
                 onTap: () => _openPost(context, x.id),
               );
             }).toList(),
@@ -158,12 +157,10 @@ class MyPostsScreen extends StatelessWidget {
     );
   }
 
-  static Widget _postChip(bool closed, bool verified) {
+  static Widget _postChip(bool closed) {
     final (label, bg, fg) = closed
         ? ('Closed', DS.line, DS.inkSoft)
-        : verified
-            ? ('Live', DS.leafTint, DS.leaf)
-            : ('Awaiting verification', DS.saffronTint, DS.saffronDeep);
+        : ('Live', DS.leafTint, DS.leaf);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(DS.rPill)),

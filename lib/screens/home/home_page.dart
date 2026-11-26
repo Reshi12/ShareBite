@@ -8,7 +8,6 @@ import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/utils/label_keys.dart';
 import 'package:spoonshare/widgets/address_picker.dart';
 import 'package:spoonshare/widgets/foodcards/food_tile.dart';
-import 'package:spoonshare/widgets/foodcards/nearby_daily_cards.dart';
 import 'package:spoonshare/widgets/foodcards/nearby_food_cards.dart';
 import 'package:spoonshare/widgets/foodcards/past_food_cards.dart';
 import 'package:spoonshare/widgets/foodcards/recycle_feed.dart';
@@ -30,7 +29,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   static const _chips = ['All', 'Veg', 'Non-Veg', 'Saved'];
 
-  int _tab = 0;
   int _mode = 0; // 0 = food, 1 = items (recycling / things to give away)
   String _cat = 'all';
   String? _volunteerNgo; // set when an NGO has approved this user as a volunteer
@@ -249,24 +247,15 @@ class _HomePageState extends State<HomePage> {
                     l.tr('itemsWithin', 'Open requests within 30 km of you')),
                 RecycleFeed(query: _query, category: _cat),
               ] else ...[
-                _segments(l),
-                const SizedBox(height: DS.s20),
-                if (_tab == 0) ...[
-                  _sectionTitle(
-                      l.tr(LabelKey.nearAvailableFoods,
-                          'Near By Available Foods'),
-                      l.tr('within30Km', 'Within 30 km of you')),
-                  NearbyFoodCard(query: _query, chip: _chip),
-                  const SizedBox(height: DS.s8),
-                  _sectionTitle(l.tr(LabelKey.pastFreeFoods, 'Past Free Foods'),
-                      l.tr('recentlyEnded', 'Recently ended')),
-                  PastFoodCard(query: _query, chip: _chip),
-                ] else ...[
-                  _sectionTitle(l.tr('dailyMeals', 'Daily meals'),
-                      l.tr('servedEveryDay', 'Served every day')),
-                  NearbyDailyFoodCard(
-                      dailyActive: true, query: _query, chip: _chip),
-                ],
+                _sectionTitle(
+                    l.tr(LabelKey.nearAvailableFoods,
+                        'Near By Available Foods'),
+                    l.tr('within30Km', 'Within 30 km of you')),
+                NearbyFoodCard(query: _query, chip: _chip),
+                const SizedBox(height: DS.s8),
+                _sectionTitle(l.tr(LabelKey.pastFreeFoods, 'Past Free Foods'),
+                    l.tr('recentlyEnded', 'Recently ended')),
+                PastFoodCard(query: _query, chip: _chip),
               ],
             ],
           ),
@@ -446,8 +435,8 @@ class _HomePageState extends State<HomePage> {
       decoration: BoxDecoration(
           color: DS.saffronTint, borderRadius: BorderRadius.circular(DS.rPill)),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        seg(0, Icons.ramen_dining_rounded, l.tr('modeFood', 'Food')),
-        seg(1, Icons.recycling_rounded, l.tr('modeItems', 'Items')),
+        seg(0, Icons.restaurant_rounded, l.tr('modeFood', 'Food')),
+        seg(1, Icons.inventory_2_rounded, l.tr('modeItems', 'Items')),
       ]),
     );
   }
@@ -490,7 +479,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _itemsBanner(AppLocalization l) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(DS.s20),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(DS.rLg),
           gradient: const LinearGradient(
@@ -502,43 +491,44 @@ class _HomePageState extends State<HomePage> {
         child: Stack(
           children: [
             Positioned(
-              right: -8,
-              bottom: -14,
-              child: Icon(Icons.recycling_rounded,
-                  size: 112, color: Colors.white.withValues(alpha: 0.28)),
+              right: -6,
+              top: -6,
+              child: Icon(Icons.inventory_2_rounded,
+                  size: 96, color: Colors.white.withValues(alpha: 0.24)),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.tr('itemsBannerTitle', 'Have items to give?'),
-                    style: DS.display(24, c: Colors.white)),
-                const SizedBox(height: DS.s4),
-                SizedBox(
-                  width: 210,
-                  child: Text(
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: DS.s16, vertical: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.tr('itemsBannerTitle', 'Have items to give?'),
+                      style: DS.display(22, c: Colors.white)),
+                  const SizedBox(height: DS.s4),
+                  Text(
                       l.tr('itemsBannerSub',
                           'Clothes, paper, plastic, e-waste and more. Request a free pickup.'),
                       style: DS.body(13,
                           w: FontWeight.w600,
                           c: Colors.white.withValues(alpha: 0.92))),
-                ),
-                const SizedBox(height: DS.s16),
-                FilledButton(
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const RecyclePickupScreen())),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: DS.ink,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: DS.s20),
-                    shape: const StadiumBorder(),
-                    textStyle: DS.body(14, w: FontWeight.w700),
+                  const SizedBox(height: DS.s12),
+                  FilledButton(
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const RecyclePickupScreen())),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: DS.ink,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: DS.s20),
+                      shape: const StadiumBorder(),
+                      textStyle: DS.body(13, w: FontWeight.w700),
+                    ),
+                    child: Text(l.tr('requestPickupBtn', 'Request pickup')),
                   ),
-                  child: Text(l.tr('requestPickupBtn', 'Request pickup')),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
@@ -575,7 +565,7 @@ class _HomePageState extends State<HomePage> {
 
   Widget _banner(AppLocalization l) => Container(
         width: double.infinity,
-        padding: const EdgeInsets.all(DS.s20),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(DS.rLg),
           gradient: const LinearGradient(
@@ -587,84 +577,45 @@ class _HomePageState extends State<HomePage> {
         child: Stack(
           children: [
             Positioned(
-              right: -8,
-              bottom: -14,
+              right: -6,
+              top: -6,
               child: Icon(Icons.volunteer_activism_rounded,
-                  size: 112, color: Colors.white.withValues(alpha: 0.28)),
+                  size: 96, color: Colors.white.withValues(alpha: 0.26)),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l.tr('gotExtraFood', 'Got extra food?'),
-                    style: DS.display(24)),
-                const SizedBox(height: DS.s4),
-                SizedBox(
-                  width: 210,
-                  child: Text(
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: DS.s16, vertical: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.tr('gotExtraFood', 'Got extra food?'),
+                      style: DS.display(22)),
+                  const SizedBox(height: DS.s4),
+                  Text(
                       l.tr('gotExtraFoodSub',
                           'Share it with someone nearby in under two minutes.'),
                       style: DS.body(13,
                           w: FontWeight.w600,
                           c: DS.ink.withValues(alpha: 0.82))),
-                ),
-                const SizedBox(height: DS.s16),
-                FilledButton(
-                  onPressed: widget.onDonate,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: DS.ink,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: DS.s20),
-                    shape: const StadiumBorder(),
-                    textStyle: DS.body(14, w: FontWeight.w700),
+                  const SizedBox(height: DS.s12),
+                  FilledButton(
+                    onPressed: widget.onDonate,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: DS.ink,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: DS.s20),
+                      shape: const StadiumBorder(),
+                      textStyle: DS.body(13, w: FontWeight.w700),
+                    ),
+                    child: Text(l.tr('donateFoodBtn', 'Donate food')),
                   ),
-                  child: Text(l.tr('donateFoodBtn', 'Donate food')),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
       );
-
-  Widget _segments(AppLocalization l) {
-    String sentence(String t) =>
-        t.isEmpty ? t : t[0].toUpperCase() + t.substring(1).toLowerCase();
-    final labels = [
-      sentence(l.translate(LabelKey.recentlyUploaded)!),
-      sentence(l.translate(LabelKey.dailyActive)!),
-    ];
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-          color: DS.saffronTint, borderRadius: BorderRadius.circular(DS.rPill)),
-      child: Row(
-        children: List.generate(2, (i) {
-          final on = _tab == i;
-          return Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _tab = i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOut,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: on ? DS.surface : Colors.transparent,
-                  borderRadius: BorderRadius.circular(DS.rPill),
-                  boxShadow: on ? DS.lift : null,
-                ),
-                child: Text(labels[i],
-                    style: DS.body(13,
-                        w: on ? FontWeight.w800 : FontWeight.w600,
-                        c: on ? DS.ink : DS.inkSoft)),
-              ),
-            ),
-          );
-        }),
-      ),
-    );
-  }
 
   Widget _sectionTitle(String title, String sub) => Padding(
         padding: const EdgeInsets.only(bottom: DS.s12),

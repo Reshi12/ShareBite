@@ -4,7 +4,6 @@ import 'package:spoonshare/models/users/user.dart';
 import 'package:spoonshare/screens/admin/ngo_management.dart';
 import 'package:spoonshare/screens/admin/verify_donated_food.dart';
 import 'package:spoonshare/screens/admin/verify_recycle_food.dart';
-import 'package:spoonshare/screens/admin/verify_shared_food.dart';
 import 'package:spoonshare/screens/profile/user_profile.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
@@ -73,14 +72,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             const SizedBox(height: 32),
             DashHeader(title: organization, role: role),
             const SizedBox(height: 24),
-            _buildCard(
-              context: context,
-              title: 'Verify Shared Free Food',
-              description: 'Verify shared free food items from donors.',
-              icon: Icons.fastfood,
-              page: const VerifySharedFood(),
-            ),
-            const SizedBox(height: 16),
             _buildCard(
               context: context,
               title: 'Verify Donated Free Food',
