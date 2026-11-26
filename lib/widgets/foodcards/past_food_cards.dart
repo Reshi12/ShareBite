@@ -93,7 +93,6 @@ Widget buildCard(Map<String, dynamic> data, String uploadTime,
 
             // Filter and sort food docs by location and verification status
             foodDocs = foodDocs.where((doc) {
-              bool isVerified = doc.data()['verified'] ?? false;
               bool isDailyActive = doc.data()['dailyActive'] ?? true;
               GeoPoint foodLocation = doc.data()['location'];
               double distance = Geolocator.distanceBetween(
@@ -106,7 +105,7 @@ Widget buildCard(Map<String, dynamic> data, String uploadTime,
                   isPast(doc.data()); // Check if the food item is past
 
               if (!isDailyActive && isFoodPast) {
-                return isVerified &&
+                return true &&
                     distance <= 30000; // Show if not daily active and past
               } else {
                 return false; // Don't show if daily active
@@ -123,7 +122,7 @@ Widget buildCard(Map<String, dynamic> data, String uploadTime,
                         ...foodDocs.where((d) => matchesFood(d.data(), query, chip)).map((doc) {
                           Map<String, dynamic> data = doc.data();
                           data['id'] = doc.id;
-                          Timestamp timestamp = data['timestamp'];
+                          final Timestamp timestamp = data['timestamp'] is Timestamp ? data['timestamp'] : Timestamp.now();
                           String uploadTime =
                               calculateTimeDifference(timestamp);
                           bool isNGOVerified = data['verified'] ?? false;

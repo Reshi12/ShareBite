@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -250,7 +251,7 @@ Future<XFile?> pickPhoto(BuildContext context) async {
     ),
   );
   if (source == null) return null;
-  return ImagePicker().pickImage(source: source, imageQuality: 80, maxWidth: 1600);
+  return ImagePicker().pickImage(source: source, imageQuality: 55, maxWidth: 800);
 }
 
 /// Canonical storage formats. Locale-independent on purpose: other screens
@@ -356,6 +357,42 @@ class EmptyState extends StatelessWidget {
 /// unreachable or slow (the SDK otherwise retries for ten minutes), so forms can
 /// carry on without the photo instead of hanging on a spinner.
 Future<String?> uploadPhoto(File file, String path) async {
+  final url = await _uploadToStorage(file, path);
+  return url ?? await _inlinePhoto(file);
+}
+
+/// Fallback when Firebase Storage is unavailable (not enabled on the project,
+/// offline, ...): keep the already-downsized photo inside the Firestore document
+/// as a data URL so every user still sees it. Skipped if it would not fit.
+Future<String?> _inlinePhoto(File file) async {
+  try {
+    final bytes = await file.readAsBytes();
+    if (bytes.length > 600 * 1024) return null; // Firestore docs cap at 1 MiB
+    return 'data:image/jpeg;base64,${base64Encode(bytes)}';
+  } catch (_) {
+    return null;
+  }
+}
+
+final _inlineCache = <String, Uint8List>{};
+
+/// Image source for a stored photo: http(s) URL or inline data URL.
+bool isPhotoUrl(Object? url) {
+  final u = '${url ?? ''}';
+  return u.startsWith('http') || u.startsWith('data:image');
+}
+
+ImageProvider photoProvider(String u, {int? cacheWidth}) {
+  ImageProvider base;
+  if (u.startsWith('data:image')) {
+    base = MemoryImage(_inlineCache.putIfAbsent(u, () => base64Decode(u.substring(u.indexOf(',') + 1))));
+  } else {
+    base = NetworkImage(u);
+  }
+  return cacheWidth == null ? base : ResizeImage(base, width: cacheWidth);
+}
+
+Future<String?> _uploadToStorage(File file, String path) async {
   final ref = FirebaseStorage.instance.ref().child(path);
   final task = ref.putFile(file);
   try {
@@ -378,7 +415,7 @@ const _noImage = Color(0xFFFFF1D6);
 /// ImageProvider that never throws on an empty URL (posts can exist without a photo).
 ImageProvider safeImage(Object? url) {
   final u = '${url ?? ''}';
-  return u.startsWith('http') ? NetworkImage(u) as ImageProvider : MemoryImage(_transparentPixel);
+  return isPhotoUrl(u) ? photoProvider(u) : MemoryImage(_transparentPixel);
 }
 
 final _transparentPixel = Uint8List.fromList(const [
@@ -399,6 +436,6 @@ Widget netImage(Object? url, {double? height, double? width, BoxFit fit = BoxFit
         alignment: Alignment.center,
         child: const Icon(Icons.restaurant_rounded, size: 40, color: DS.saffronDeep),
       );
-  if (!u.startsWith('http')) return placeholder();
-  return Image.network(u, height: height, width: width, fit: fit, errorBuilder: (_, __, ___) => placeholder());
+  if (!isPhotoUrl(u)) return placeholder();
+  return Image(image: photoProvider(u), height: height, width: width, fit: fit, errorBuilder: (_, __, ___) => placeholder());
 }

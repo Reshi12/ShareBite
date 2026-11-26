@@ -33,7 +33,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
   final _emailController = TextEditingController();
   final _decripationController = TextEditingController();
   final _addressController = TextEditingController();
-  final _linkedinController = TextEditingController();
   final _dateController = TextEditingController();
 
   String? _selectedType;
@@ -60,7 +59,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
       _emailController,
       _decripationController,
       _addressController,
-      _linkedinController,
       _dateController,
     ]) {
       c.dispose();
@@ -102,8 +100,7 @@ class NGOFormScreenState extends State<NGOFormScreen> {
       _selectedType != null &&
       _selectedIncorporationDay != null &&
       _decripationController.text.trim().isNotEmpty &&
-      _addressController.text.trim().isNotEmpty &&
-      _linkedinController.text.trim().isNotEmpty;
+      _addressController.text.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -179,8 +176,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
             _lng = p?.lng;
           }),
         ),
-        const SizedBox(height: DS.s16),
-        CustomTextField(label: l.translate(LabelKey.linkedInInstagramLinks)!, controller: _linkedinController),
         SubmitBar(label: l.translate(LabelKey.submitButton)!, onPressed: _submitForm, busy: _busy),
       ]),
     );
@@ -223,7 +218,6 @@ class NGOFormScreenState extends State<NGOFormScreen> {
         'description': _decripationController.text.trim(),
         'address': _addressController.text,
         'location': GeoPoint(_lat!, _lng!),
-        'linkedin': _linkedinController.text.trim(),
         'verified': false,
       });
 

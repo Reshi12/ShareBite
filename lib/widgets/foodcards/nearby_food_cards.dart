@@ -93,7 +93,6 @@ class NearbyFoodCard extends StatelessWidget {
 
             // Filter and sort food docs by location and verification status
             foodDocs = foodDocs.where((doc) {
-              bool isVerified = doc.data()['verified'] ?? false;
               bool isDailyActive = doc.data()['dailyActive'] ??
                   true; // Check if dailyactive is true
               GeoPoint foodLocation = doc.data()['location'];
@@ -107,11 +106,11 @@ class NearbyFoodCard extends StatelessWidget {
               if (!isDailyActive) {
                 bool isFoodPast =
                     isPast(doc.data()); // Check if the food item is past
-                return isVerified &&
+                return true &&
                     distance <= 30000 &&
                     !isFoodPast; // Show if not past and not dailyactive
               } else {
-                return isVerified &&
+                return true &&
                     distance <= 30000; // Show if dailyactive is true
               }
             }).toList();
@@ -126,7 +125,7 @@ class NearbyFoodCard extends StatelessWidget {
                         ...foodDocs.where((d) => matchesFood(d.data(), query, chip)).map((doc) {
                           Map<String, dynamic> data = doc.data();
                           data['id'] = doc.id;
-                          Timestamp timestamp = data['timestamp'];
+                          final Timestamp timestamp = data['timestamp'] is Timestamp ? data['timestamp'] : Timestamp.now();
                           String uploadTime =
                               calculateTimeDifference(timestamp);
                           bool isNGOVerified = data['verified'] ?? false;

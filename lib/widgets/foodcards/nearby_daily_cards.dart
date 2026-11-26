@@ -65,10 +65,7 @@ class NearbyDailyFoodCard extends StatelessWidget {
           .collection('food')
           .doc('sharedfood')
           .collection('foodData')
-          .where('dailyActive', isEqualTo: dailyActive)
-          .where('verified', isEqualTo: true)
-          .orderBy('timestamp', descending: true)
-          .snapshots(),
+          .snapshots(), // filtered on-device: a where+orderBy needs a composite index
       builder: (context, snapshot) {
         if (snapshot.hasError) {
           return Text('Error: ${snapshot.error}');
@@ -78,8 +75,16 @@ class NearbyDailyFoodCard extends StatelessWidget {
           return const FoodSkeleton();
         }
 
-        List<QueryDocumentSnapshot<Map<String, dynamic>>> foodDocs =
-            snapshot.data?.docs ?? [];
+        List<QueryDocumentSnapshot<Map<String, dynamic>>> foodDocs = (snapshot.data?.docs ?? [])
+            .where((d) => (d.data()['dailyActive'] ?? false) == dailyActive && d.data()['location'] is GeoPoint)
+            .toList()
+          ..sort((a, b) {
+            final ta = a.data()['timestamp'];
+            final tb = b.data()['timestamp'];
+            final da = ta is Timestamp ? ta.millisecondsSinceEpoch : 1 << 50; // pending write = newest
+            final db = tb is Timestamp ? tb.millisecondsSinceEpoch : 1 << 50;
+            return db.compareTo(da);
+          });
 
         return FutureBuilder<Position>(
           future: userPosition(),
@@ -117,7 +122,7 @@ class NearbyDailyFoodCard extends StatelessWidget {
                         ...foodDocs.where((d) => matchesFood(d.data(), query, chip)).map((doc) {
                           Map<String, dynamic> data = doc.data();
                           data['id'] = doc.id;
-                          Timestamp timestamp = data['timestamp'];
+                          final Timestamp timestamp = data['timestamp'] is Timestamp ? data['timestamp'] : Timestamp.now();
                           String uploadTime =
                               calculateTimeDifference(timestamp);
                           bool isNGOVerified = data['verified'] ?? false;

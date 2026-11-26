@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/http.dart' as http;
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -33,6 +36,43 @@ Future<PickedPlace?> reverseGeocode(double lat, double lng) async {
     return PickedPlace(text.isEmpty ? 'Pinned location, Bengaluru' : (named ? text : '$text, Bengaluru'), lat, lng);
   } catch (_) {
     return PickedPlace('Pinned location, Bengaluru', lat, lng);
+  }
+}
+
+/// Type-ahead place search (Photon / OpenStreetMap): matches partial words like
+/// "kal" -> Kalyan Nagar, limited to Bengaluru and sorted nearest the city centre.
+Future<List<PickedPlace>> _photonSearch(String q) async {
+  try {
+    final uri = Uri.https('photon.komoot.io', '/api/', {
+      'q': q,
+      'lat': '${bengaluruCenter.latitude}',
+      'lon': '${bengaluruCenter.longitude}',
+      'limit': '15',
+      'bbox': '77.35,12.70,77.90,13.25',
+    });
+    final r = await http.get(uri).timeout(const Duration(seconds: 6));
+    if (r.statusCode != 200) return [];
+    final out = <PickedPlace>[];
+    for (final f in (jsonDecode(r.body)['features'] as List)) {
+      final c = f['geometry']['coordinates'] as List;
+      final lng = (c[0] as num).toDouble(), lat = (c[1] as num).toDouble();
+      if (!inBengaluru(lat, lng)) continue;
+      final pr = f['properties'] as Map;
+      final parts = <String>[];
+      for (final k in ['name', 'street', 'suburb', 'district']) {
+        final v = '${pr[k] ?? ''}'.trim();
+        if (v.isNotEmpty && !parts.contains(v)) parts.add(v);
+      }
+      if (parts.isEmpty) continue;
+      final label = '${parts.take(3).join(', ')}, Bengaluru';
+      if (out.any((o) => o.address == label)) continue;
+      out.add(PickedPlace(label, lat, lng));
+    }
+    out.sort((a, b) => Geolocator.distanceBetween(bengaluruCenter.latitude, bengaluruCenter.longitude, a.lat, a.lng)
+        .compareTo(Geolocator.distanceBetween(bengaluruCenter.latitude, bengaluruCenter.longitude, b.lat, b.lng)));
+    return out.take(6).toList();
+  } catch (_) {
+    return [];
   }
 }
 
@@ -93,16 +133,19 @@ class _AddressPickerState extends State<AddressPicker> {
       _searching = true;
       _error = null;
     });
-    final found = <PickedPlace>[];
-    try {
-      final locs = await locationFromAddress('$q, Bengaluru, Karnataka, India');
-      for (final l in locs.take(4)) {
-        if (!inBengaluru(l.latitude, l.longitude)) continue;
-        final p = await reverseGeocode(l.latitude, l.longitude);
-        if (p != null && !found.any((f) => f.address == p.address)) found.add(p);
+    var found = await _photonSearch(q);
+    if (found.isEmpty) {
+      // Fallback: the device geocoder (full addresses work, partial words rarely do).
+      try {
+        final locs = await locationFromAddress('$q, Bengaluru, Karnataka, India');
+        for (final l in locs.take(4)) {
+          if (!inBengaluru(l.latitude, l.longitude)) continue;
+          final p = await reverseGeocode(l.latitude, l.longitude);
+          if (p != null && !found.any((f) => f.address == p.address)) found.add(p);
+        }
+      } catch (_) {
+        // Nothing found, handled below.
       }
-    } catch (_) {
-      // Geocoder found nothing, handled below.
     }
     if (!mounted || _c.text.trim() != q) return;
     setState(() {
@@ -117,7 +160,7 @@ class _AddressPickerState extends State<AddressPicker> {
       _locating = true;
       _error = null;
     });
-    final pos = await userPosition();
+    final pos = await userPosition(live: true);
     if (!mounted) return;
     if (!inBengaluru(pos.latitude, pos.longitude)) {
       setState(() {

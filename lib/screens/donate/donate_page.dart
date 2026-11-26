@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:spoonshare/l10n/app_localization.dart';
 import 'package:spoonshare/screens/donate/donate_food.dart';
 import 'package:spoonshare/screens/donate/share_food.dart';
 import 'package:spoonshare/screens/donate/share_water.dart';
@@ -9,6 +10,7 @@ class DonatePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalization.of(context)!;
     return SafeArea(
       bottom: false,
       child: SingleChildScrollView(
@@ -16,16 +18,16 @@ class DonatePage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Give', style: DS.display(30)),
+            Text(l.tr('giveTitle', 'Give'), style: DS.display(30)),
             const SizedBox(height: DS.s4),
-            Text('Pick how you want to help today.', style: DS.body(15, c: DS.inkSoft)),
+            Text(l.tr('giveSubtitle', 'Pick how you want to help today.'), style: DS.body(15, c: DS.inkSoft)),
             const SizedBox(height: DS.s24),
             _Option(
               icon: Icons.volunteer_activism_rounded,
               tint: DS.saffronTint,
               color: DS.saffronDeep,
-              title: 'Donate food',
-              body: 'Hand over surplus food to a verified NGO who will collect and distribute it.',
+              title: l.tr('donateFoodTitle', 'Donate food'),
+              body: l.tr('donateFoodSub', 'Hand over surplus food to a verified NGO who will collect and distribute it.'),
               onTap: () => _go(context, const DonateFoodScreen()),
             ),
             const SizedBox(height: DS.s16),
@@ -33,8 +35,8 @@ class DonatePage extends StatelessWidget {
               icon: Icons.restaurant_rounded,
               tint: DS.leafTint,
               color: DS.leaf,
-              title: 'Share free food',
-              body: 'Hosting a langar or free meal? List it so people nearby can walk in.',
+              title: l.tr('shareFreeFoodTitle', 'Share free food'),
+              body: l.tr('shareFreeFoodSub', 'Hosting a langar or free meal? List it so people nearby can walk in.'),
               onTap: () => _go(context, const ShareFoodScreen()),
             ),
             const SizedBox(height: DS.s16),
@@ -42,8 +44,8 @@ class DonatePage extends StatelessWidget {
               icon: Icons.water_drop_rounded,
               tint: const Color(0xFFE0F0FB),
               color: const Color(0xFF2B8CD6),
-              title: 'Share a water stall',
-              body: 'Add a place where anyone can get free drinking water.',
+              title: l.tr('shareWaterTitle', 'Share a water stall'),
+              body: l.tr('shareWaterSub', 'Add a place where anyone can get free drinking water.'),
               onTap: () => _go(context, const ShareWaterScreen()),
             ),
           ],

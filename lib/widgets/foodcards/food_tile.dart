@@ -1,7 +1,9 @@
+import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:spoonshare/l10n/app_localization.dart';
 import 'package:spoonshare/utils/ds.dart';
 
 /// Posts the user hearted, persisted on-device.
@@ -120,10 +122,9 @@ class _FoodTileState extends State<FoodTile> {
                                   0, 0, 0, 1, 0,
                                 ])
                               : const ColorFilter.mode(Colors.transparent, BlendMode.dst),
-                          child: Image.network(
-                            '${d['imageUrl'] ?? ''}',
+                          child: Image(
+                            image: photoProvider('${d['imageUrl'] ?? ''}', cacheWidth: 900),
                             fit: BoxFit.cover,
-                            cacheWidth: 900,
                             gaplessPlayback: true,
                             errorBuilder: (_, __, ___) => const ColoredBox(
                               color: DS.saffronTint,
@@ -149,9 +150,11 @@ class _FoodTileState extends State<FoodTile> {
                           top: DS.s12,
                           left: DS.s12,
                           child: widget.past
-                              ? _pill('Ended', DS.ink.withValues(alpha: 0.78), Colors.white, Icons.history_rounded)
+                              ? _pill(AppLocalization.of(context)!.tr('ended', 'Ended'),
+                                  DS.ink.withValues(alpha: 0.78), Colors.white, Icons.history_rounded)
                               : (widget.verified
-                                  ? _pill('NGO verified', DS.leaf, Colors.white, Icons.verified_rounded)
+                                  ? _pill(AppLocalization.of(context)!.tr('ngoVerified', 'NGO verified'), DS.leaf,
+                                      Colors.white, Icons.verified_rounded)
                                   : const SizedBox.shrink()),
                         ),
                         Positioned(
@@ -271,28 +274,34 @@ class FoodEmpty extends StatelessWidget {
   final bool filtered;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: DS.s32, horizontal: DS.s24),
-        decoration: BoxDecoration(
-          color: DS.saffronTint.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(DS.rLg),
-        ),
-        child: Column(children: [
-          const Icon(Icons.ramen_dining_rounded, size: 44, color: DS.saffronDeep),
-          const SizedBox(height: DS.s12),
-          Text(filtered ? 'Nothing matches that' : 'No free food nearby yet',
-              style: DS.display(18, w: FontWeight.w700)),
-          const SizedBox(height: DS.s4),
-          Text(
+  Widget build(BuildContext context) {
+    final l = AppLocalization.of(context)!;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: DS.s32, horizontal: DS.s24),
+      decoration: BoxDecoration(
+        color: DS.saffronTint.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(DS.rLg),
+      ),
+      child: Column(children: [
+        const Icon(Icons.ramen_dining_rounded, size: 44, color: DS.saffronDeep),
+        const SizedBox(height: DS.s12),
+        Text(
             filtered
-                ? 'Try a different search or clear the filter.'
-                : 'Be the first to share a meal in your area. Tap Donate below.',
-            textAlign: TextAlign.center,
-            style: DS.body(13, c: DS.inkSoft),
-          ),
-        ]),
-      );
+                ? l.tr('nothingMatches', 'Nothing matches that')
+                : l.tr('noFoodNearby', 'No free food nearby yet'),
+            style: DS.display(18, w: FontWeight.w700)),
+        const SizedBox(height: DS.s4),
+        Text(
+          filtered
+              ? l.tr('nothingMatchesSub', 'Try a different search or clear the filter.')
+              : l.tr('noFoodNearbySub', 'Be the first to share a meal in your area. Tap Donate below.'),
+          textAlign: TextAlign.center,
+          style: DS.body(13, c: DS.inkSoft),
+        ),
+      ]),
+    );
+  }
 }
 
 class FoodSkeleton extends StatelessWidget {
@@ -317,12 +326,59 @@ class FoodSkeleton extends StatelessWidget {
 /// Live location, or Bengaluru when permission/GPS is unavailable.
 /// Last known position, kept for the whole session so lists can paint instantly.
 Position? lastPosition;
+
+/// Pickup area the user chose by hand on the home screen. Overrides GPS until cleared.
+Position? manualPosition;
+String? manualLabel;
+
+Position _pos(double lat, double lng) => Position(
+      latitude: lat,
+      longitude: lng,
+      timestamp: DateTime.now(),
+      accuracy: 0,
+      altitude: 0,
+      altitudeAccuracy: 0,
+      heading: 0,
+      headingAccuracy: 0,
+      speed: 0,
+      speedAccuracy: 0,
+    );
+
+Future<void> loadManualLocation() async {
+  final p = await SharedPreferences.getInstance();
+  final lat = p.getDouble('manual_lat'), lng = p.getDouble('manual_lng');
+  if (lat == null || lng == null) return;
+  manualPosition = _pos(lat, lng);
+  manualLabel = p.getString('manual_label');
+  lastPosition = manualPosition;
+}
+
+/// Pass null to go back to the device's live location.
+Future<void> setManualLocation(double? lat, double? lng, String? label) async {
+  final p = await SharedPreferences.getInstance();
+  if (lat == null || lng == null) {
+    manualPosition = null;
+    manualLabel = null;
+    await p.remove('manual_lat');
+    await p.remove('manual_lng');
+    await p.remove('manual_label');
+    return;
+  }
+  manualPosition = _pos(lat, lng);
+  manualLabel = label;
+  lastPosition = manualPosition;
+  await p.setDouble('manual_lat', lat);
+  await p.setDouble('manual_lng', lng);
+  await p.setString('manual_label', label ?? '');
+}
 DateTime _lastFix = DateTime.fromMillisecondsSinceEpoch(0);
 Future<Position>? _inflight;
 
 /// Live location, else Bengaluru. Reuses a fix younger than 2 minutes and
 /// shares one in-flight request, so rebuilds never re-wait on the GPS.
-Future<Position> userPosition() {
+Future<Position> userPosition({bool live = false}) {
+  if (!live && manualPosition != null) return Future.value(manualPosition);
+  if (live) return _fetchPosition();
   if (lastPosition != null && DateTime.now().difference(_lastFix) < const Duration(minutes: 2)) {
     return Future.value(lastPosition);
   }

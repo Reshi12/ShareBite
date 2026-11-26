@@ -1,13 +1,1 @@
-{
-  "hosting": {
-    "source": ".",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "frameworksBackend": {
-      "region": "us-central1"
-    }
-  }
-}
+{"hosting":{"source":".","ignore":["firebase.json","**/.*","**/node_modules/**"],"frameworksBackend":{"region":"us-central1"}},"flutter":{"platforms":{"android":{"default":{"projectId":"sharebite-app-2026","appId":"1:325878756461:android:8d237c7bd37d353f78fb64","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"sharebite-app-2026","configurations":{"android":"1:325878756461:android:8d237c7bd37d353f78fb64","ios":"1:325878756461:ios:bf4ecf30643d1d5778fb64","web":"1:325878756461:web:85c7ac526613bcf478fb64"}}}}}}

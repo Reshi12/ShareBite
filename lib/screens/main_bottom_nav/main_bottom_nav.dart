@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:spoonshare/l10n/app_localization.dart';
 import 'package:spoonshare/screens/admin/admin_home.dart';
 import 'package:spoonshare/screens/dashboard/dashboard_page.dart';
 import 'package:spoonshare/screens/donate/donate_page.dart';
@@ -73,14 +74,18 @@ class _MainBottomNavState extends State<MainBottomNav>
   }
 
   Widget _bar() {
+    final l = AppLocalization.of(context)!;
     final individual = widget.role == 'Individual';
     final items = <(IconData, IconData, String)>[
-      (Icons.home_outlined, Icons.home_rounded, 'Home'),
-      (individual ? Icons.groups_outlined : Icons.dashboard_outlined,
-          individual ? Icons.groups_rounded : Icons.dashboard_rounded, individual ? 'Join' : 'Dashboard'),
-      (Icons.volunteer_activism_outlined, Icons.volunteer_activism_rounded, 'Donate'),
-      (Icons.recycling_rounded, Icons.recycling_rounded, 'Recycle'),
-      (Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+      (Icons.home_outlined, Icons.home_rounded, l.tr('navHome', 'Home')),
+      (
+        individual ? Icons.groups_outlined : Icons.dashboard_outlined,
+        individual ? Icons.groups_rounded : Icons.dashboard_rounded,
+        individual ? l.tr('navJoin', 'Join') : l.tr('navDashboard', 'Dashboard'),
+      ),
+      (Icons.volunteer_activism_outlined, Icons.volunteer_activism_rounded, l.tr('navDonate', 'Donate')),
+      (Icons.recycling_rounded, Icons.recycling_rounded, l.tr('navRecycle', 'Recycle')),
+      (Icons.person_outline_rounded, Icons.person_rounded, l.tr('navProfile', 'Profile')),
     ];
     return Container(
       decoration: const BoxDecoration(
@@ -170,7 +175,8 @@ class _MainBottomNavState extends State<MainBottomNav>
                     foregroundColor: Colors.white,
                     elevation: 6,
                     icon: const Icon(Icons.map_rounded),
-                    label: Text('Map', style: DS.body(14, w: FontWeight.w700, c: Colors.white)),
+                    label: Text(AppLocalization.of(context)!.tr('navMap', 'Map'),
+                        style: DS.body(14, w: FontWeight.w700, c: Colors.white)),
                   )
                 : null,
             floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,

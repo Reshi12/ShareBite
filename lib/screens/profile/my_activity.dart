@@ -52,7 +52,7 @@ Widget _tile({required String title, required String subtitle, required String i
                     height: 68,
                     child: image.isEmpty
                         ? const ColoredBox(color: DS.saffronTint, child: Icon(Icons.restaurant_rounded, color: DS.saffronDeep))
-                        : Image.network(image, fit: BoxFit.cover, cacheWidth: 200, gaplessPlayback: true,
+                        : Image(image: photoProvider(image, cacheWidth: 200), fit: BoxFit.cover, gaplessPlayback: true,
                             errorBuilder: (_, __, ___) => const ColoredBox(color: DS.saffronTint)),
                   ),
                 ),

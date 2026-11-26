@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:spoonshare/screens/home/home.dart';
+import 'package:spoonshare/screens/language_selection.dart';
+import 'package:spoonshare/services/change_notifier.dart';
 import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/widgets/logo.dart';
 
@@ -22,9 +25,11 @@ class _SplashScreenState extends State<SplashScreen> {
     });
     Timer(const Duration(milliseconds: 2900), () {
       if (!mounted) return;
+      final hasChosenLanguage = context.read<LanguageProvider>().hasChosenLanguage;
+      final nextScreen = hasChosenLanguage ? const HomeScreen() : const LanguageSelectionScreen();
       Navigator.of(context).pushReplacement(PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (_, __, ___) => const HomeScreen(),
+        pageBuilder: (_, __, ___) => nextScreen,
         transitionsBuilder: (_, a, __, child) => FadeTransition(opacity: a, child: child),
       ));
     });

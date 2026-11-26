@@ -1,3 +1,4 @@
+import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:spoonshare/utils/ds.dart';
@@ -41,8 +42,8 @@ class WaterDetailsScreen extends StatelessWidget {
                 ),
               ),
               flexibleSpace: FlexibleSpaceBar(
-                background: Image.network(
-                  '${_d['imageUrl'] ?? ''}',
+                background: Image(
+                  image: photoProvider('${_d['imageUrl'] ?? ''}'),
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) => const ColoredBox(
                     color: Color(0xFFE0F0FB),

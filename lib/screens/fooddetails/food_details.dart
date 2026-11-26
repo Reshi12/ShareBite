@@ -1,3 +1,4 @@
+import 'package:spoonshare/widgets/form_kit.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -57,8 +58,8 @@ class FoodDetailsScreen extends StatelessWidget {
                   ),
                 ),
                 flexibleSpace: FlexibleSpaceBar(
-                  background: Image.network(
-                    '${data['imageUrl'] ?? ''}',
+                  background: Image(
+                    image: photoProvider('${data['imageUrl'] ?? ''}'),
                     fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => const ColoredBox(
                       color: DS.saffronTint,

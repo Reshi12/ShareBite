@@ -16,6 +16,7 @@ class AppLocalization {
   static const LocalizationsDelegate<AppLocalization> delegate = AppLocalizationDelegate();
 
   Map<String, String> _localizedStrings = {};
+  Map<String, String> _fallbackStrings = {};
 
   Future<bool> load() async {
     String jsonString = await rootBundle.loadString('assets/lang/${locale.languageCode}.json');
@@ -25,11 +26,22 @@ class AppLocalization {
       return MapEntry(key, value.toString());
     });
 
+    if (locale.languageCode != 'en') {
+      String enString = await rootBundle.loadString('assets/lang/en.json');
+      Map<String, dynamic> enMap = json.decode(enString);
+      _fallbackStrings = enMap.map((key, value) => MapEntry(key, value.toString()));
+    }
+
     return true;
   }
 
   String? translate(String key) {
-    return _localizedStrings[key];
+    return _localizedStrings[key] ?? _fallbackStrings[key];
+  }
+
+  /// Safe translation lookup with an optional fallback string.
+  String tr(String key, [String? fallback]) {
+    return _localizedStrings[key] ?? _fallbackStrings[key] ?? fallback ?? key;
   }
   
 }

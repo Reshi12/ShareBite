@@ -24,10 +24,12 @@ void main() async {
   NotificationServices().firebaseInit();
   await SharedPreferences.getInstance();
   await SavedStore.load();
+  final languageProvider = LanguageProvider();
+  await languageProvider.loadSavedLanguage();
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => LanguageProvider(),
+    ChangeNotifierProvider.value(
+      value: languageProvider,
       child: const MyApp(),
     ),
   );

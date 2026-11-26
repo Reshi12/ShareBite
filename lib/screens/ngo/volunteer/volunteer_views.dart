@@ -121,7 +121,6 @@ class VolunteerDetails extends StatelessWidget {
       (Icons.person_outline_rounded, 'Gender', '${v['gender'] ?? ''}'),
       (Icons.cake_outlined, 'Birthday', b is Timestamp ? DateFormat('d MMM yyyy', 'en_US').format(b.toDate()) : ''),
       (Icons.work_outline_rounded, 'Occupation', '${v['occupation'] ?? ''}'),
-      (Icons.link_rounded, 'Profile link', '${v['linkedin'] ?? ''}'),
       (Icons.place_outlined, 'Address', '${v['address'] ?? ''}'),
     ].where((r) => r.$3.isNotEmpty).toList();
     return FormPage(

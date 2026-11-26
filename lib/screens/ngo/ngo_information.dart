@@ -24,7 +24,6 @@ class NGOProfileScreenState extends State<NGOProfileScreen> {
   final _email = TextEditingController();
   final _about = TextEditingController();
   final _address = TextEditingController();
-  final _links = TextEditingController();
   final _date = TextEditingController();
   String? _type;
   String _imageUrl = '';
@@ -42,7 +41,7 @@ class NGOProfileScreenState extends State<NGOProfileScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _mobile, _email, _about, _address, _links, _date]) {
+    for (final c in [_name, _mobile, _email, _about, _address, _date]) {
       c.dispose();
     }
     super.dispose();
@@ -61,7 +60,6 @@ class NGOProfileScreenState extends State<NGOProfileScreen> {
         _email.text = '${d['email'] ?? ''}';
         _about.text = '${d['description'] ?? ''}';
         _address.text = '${d['address'] ?? ''}';
-        _links.text = '${d['linkedin'] ?? ''}';
         _imageUrl = '${d['ngoImage'] ?? ''}';
         final t = '${d['type'] ?? ''}';
         _type = _types.contains(t) ? t : null;
@@ -122,7 +120,6 @@ class NGOProfileScreenState extends State<NGOProfileScreen> {
         'incorporationDay': _founded,
         'description': _about.text.trim(),
         'address': _address.text.trim(),
-        'linkedin': _links.text.trim(),
       });
       if (!mounted) return;
       showSuccessSnackbar(context, 'NGO profile updated.');
@@ -188,8 +185,6 @@ class NGOProfileScreenState extends State<NGOProfileScreen> {
         AppField(label: 'About the NGO', controller: _about, required: true, maxLines: 4),
         const SizedBox(height: _gap),
         AppField(label: 'Address', controller: _address, required: true, icon: Icons.place_outlined, maxLines: 2),
-        const SizedBox(height: _gap),
-        AppField(label: 'Website or social link', controller: _links, icon: Icons.link_rounded, keyboardType: TextInputType.url),
         SubmitBar(label: 'Save changes', onPressed: _save, busy: _busy),
       ]),
     );

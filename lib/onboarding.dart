@@ -88,10 +88,10 @@ class Onboarding extends StatelessWidget {
                       style: DS.display(24, w: FontWeight.w800).copyWith(height: 1.2)),
                   const SizedBox(height: DS.s20),
                   Row(children: [
-                    perk(Icons.restaurant_rounded, 'Share food'),
-                    perk(Icons.water_drop_rounded, 'Find water'),
-                    perk(Icons.recycling_rounded, 'Recycle'),
-                    perk(Icons.volunteer_activism_rounded, 'Donate'),
+                    perk(Icons.restaurant_rounded, l.tr('perkShareFood', 'Share food')),
+                    perk(Icons.water_drop_rounded, l.tr('perkFindWater', 'Find water')),
+                    perk(Icons.recycling_rounded, l.tr('perkRecycle', 'Recycle')),
+                    perk(Icons.volunteer_activism_rounded, l.tr('perkDonate', 'Donate')),
                   ]),
                   const SizedBox(height: DS.s24),
                   SizedBox(

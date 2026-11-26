@@ -19,6 +19,7 @@ import 'package:spoonshare/utils/ds.dart';
 import 'package:spoonshare/utils/label_keys.dart';
 import 'package:spoonshare/widgets/app_field.dart';
 import 'package:spoonshare/widgets/form_kit.dart';
+import 'package:spoonshare/widgets/language_menu.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
 class UserProfileScreen extends StatefulWidget {
@@ -99,12 +100,13 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   }
 
   Future<void> _save() async {
+    final l = AppLocalization.of(context)!;
     if (nameController.text.trim().isEmpty) {
-      showErrorSnackbar(context, 'Name cannot be empty.');
+      showErrorSnackbar(context, l.tr('nameEmptyErr', 'Name cannot be empty.'));
       return;
     }
     if (contactController.text.trim().length < 10) {
-      showErrorSnackbar(context, 'Enter a 10-digit contact number.');
+      showErrorSnackbar(context, l.tr('contactDigitsErr', 'Enter a 10-digit contact number.'));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -115,23 +117,24 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       _saving = false;
       if (ok) isEditing = false;
     });
-    if (ok) showSuccessSnackbar(context, 'Profile updated.');
+    if (ok) showSuccessSnackbar(context, l.tr('profileUpdatedMsg', 'Profile updated.'));
   }
 
   Future<void> _confirmLogout() async {
+    final l = AppLocalization.of(context)!;
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need to sign in again to see free food near you.'),
+        title: Text(l.tr('logOutConfirmTitle', 'Log out?')),
+        content: Text(l.tr('logOutConfirmMsg', 'You will need to sign in again to see free food near you.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Stay', style: DS.body(14, w: FontWeight.w700, c: DS.inkSoft)),
+            child: Text(l.tr('stayBtn', 'Stay'), style: DS.body(14, w: FontWeight.w700, c: DS.inkSoft)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Log out', style: DS.body(14, w: FontWeight.w800, c: DS.chili)),
+            child: Text(l.tr('logOutBtn', 'Log out'), style: DS.body(14, w: FontWeight.w800, c: DS.chili)),
           ),
         ],
       ),
@@ -158,8 +161,8 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Expanded(child: Text('Profile', style: DS.display(30))),
-              _iconBtn(Icons.settings_outlined, 'Settings', () {
+              Expanded(child: Text(l.tr('profileTitle', 'Profile'), style: DS.display(30))),
+              _iconBtn(Icons.settings_outlined, l.tr('settingsTitle', 'Settings'), () {
                 Navigator.push(context, MaterialPageRoute(builder: (_) => SettingPage()));
               }),
             ]),
@@ -175,7 +178,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       color: DS.saffronTint,
                       border: Border.all(color: DS.surface, width: 4),
                       boxShadow: DS.lift,
-                      image: hasImg ? DecorationImage(image: NetworkImage(img), fit: BoxFit.cover) : null,
+                      image: hasImg ? DecorationImage(image: photoProvider(img), fit: BoxFit.cover) : null,
                     ),
                     alignment: Alignment.center,
                     child: hasImg
@@ -221,20 +224,23 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             ),
             const SizedBox(height: DS.s24),
             _card(
-              title: l.translate(LabelKey.profileInformation)!,
+              title: l.tr(LabelKey.profileInformation, 'Personal Information'),
               action: isEditing
                   ? null
                   : TextButton.icon(
                       onPressed: _startEdit,
                       icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit'),
+                      label: Text(l.tr('editBtn', 'Edit')),
                     ),
               children: isEditing
                   ? [
-                      AppField(label: 'Full name', controller: nameController, icon: Icons.person_outline_rounded),
+                      AppField(
+                          label: l.tr(LabelKey.fullName, 'Full Name'),
+                          controller: nameController,
+                          icon: Icons.person_outline_rounded),
                       const SizedBox(height: DS.s16),
                       AppField(
-                        label: 'Email',
+                        label: l.tr(LabelKey.emailId, 'Email'),
                         controller: emailController,
                         icon: Icons.mail_outline_rounded,
                         readOnly: true, // login identity; changing it needs re-verification
@@ -242,7 +248,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       ),
                       const SizedBox(height: DS.s16),
                       AppField(
-                        label: 'Contact number',
+                        label: l.tr(LabelKey.contactNumber, 'Contact Number'),
                         controller: contactController,
                         icon: Icons.call_outlined,
                         keyboardType: TextInputType.phone,
@@ -253,38 +259,67 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                       const SizedBox(height: DS.s20),
                       Row(children: [
                         Expanded(
-                          child: OutlinedButton(onPressed: _saving ? null : _cancelEdit, child: const Text('Cancel')),
+                          child: OutlinedButton(
+                              onPressed: _saving ? null : _cancelEdit,
+                              child: Text(l.tr('cancelBtn', 'Cancel'))),
                         ),
                         const SizedBox(width: DS.s12),
                         Expanded(
                           flex: 2,
-                          child: BusyButton(label: 'Save changes', onPressed: _save, busy: _saving),
+                          child: BusyButton(
+                              label: l.tr('saveChangesBtn', 'Save changes'),
+                              onPressed: _save,
+                              busy: _saving),
                         ),
                       ]),
                     ]
                   : [
-                      _row(Icons.person_outline_rounded, 'Full name', nameController.text),
-                      _row(Icons.mail_outline_rounded, 'Email', emailController.text),
-                      _row(Icons.call_outlined, 'Contact', contactController.text, last: true),
+                      _row(Icons.person_outline_rounded, l.tr(LabelKey.fullName, 'Full Name'), nameController.text),
+                      _row(Icons.mail_outline_rounded, l.tr(LabelKey.emailId, 'Email'), emailController.text),
+                      _row(Icons.call_outlined, l.tr(LabelKey.contact, 'Contact'), contactController.text, last: true),
                     ],
             ),
             const SizedBox(height: DS.s16),
             _card(
-              title: l.translate(LabelKey.organisationInformation)!,
+              title: l.tr('languageLabel', 'Language'),
               children: [
-                _row(Icons.apartment_rounded, l.translate(LabelKey.organisation)!,
-                    orgController.text.isEmpty ? 'Not added' : orgController.text),
-                _row(Icons.badge_outlined, l.translate(LabelKey.role)!, roleController.text, last: true),
+                Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(color: DS.saffronTint, borderRadius: BorderRadius.circular(DS.rSm)),
+                      child: const Icon(Icons.translate_rounded, size: 18, color: DS.saffronDeep),
+                    ),
+                    const SizedBox(width: DS.s12),
+                    Expanded(
+                      child: Text(l.tr('changeAppLanguage', 'Change app language'),
+                          style: DS.body(14, w: FontWeight.w700)),
+                    ),
+                    const LanguageMenu(),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: DS.s16),
             _card(
-              title: 'Your activity',
+              title: l.tr(LabelKey.organisationInformation, 'Organisation Information'),
               children: [
-                _link(Icons.front_hand_outlined, 'My requests', 'Meals you asked for',
+                _row(Icons.apartment_rounded, l.tr(LabelKey.organisation, 'Organisation'),
+                    orgController.text.isEmpty ? l.tr('notAdded', 'Not added') : orgController.text),
+                _row(Icons.badge_outlined, l.tr(LabelKey.roleProfile, 'Role'), roleController.text, last: true),
+              ],
+            ),
+            const SizedBox(height: DS.s16),
+            _card(
+              title: l.tr('yourActivity', 'Your activity'),
+              children: [
+                _link(Icons.front_hand_outlined, l.tr('myRequests', 'My requests'),
+                    l.tr('myRequestsSub', 'Meals you asked for'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyRequestsScreen()))),
                 const SizedBox(height: DS.s12),
-                _link(Icons.restaurant_outlined, 'My posts', 'Meals you shared and their requests',
+                _link(Icons.restaurant_outlined, l.tr('myPosts', 'My posts'),
+                    l.tr('myPostsSub', 'Meals you shared and their requests'),
                     () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MyPostsScreen()))),
               ],
             ),
@@ -298,7 +333,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
               child: OutlinedButton.icon(
                 onPressed: _confirmLogout,
                 icon: const Icon(Icons.logout_rounded, size: 20),
-                label: const Text('Log out'),
+                label: Text(l.tr('logOutBtn', 'Log out')),
                 style: OutlinedButton.styleFrom(foregroundColor: DS.chili, side: const BorderSide(color: DS.line)),
               ),
             ),
@@ -398,9 +433,9 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Help deliver meals', style: DS.display(20)),
+              Text(l.tr('helpDeliverMeals', 'Help deliver meals'), style: DS.display(20)),
               const SizedBox(height: DS.s4),
-              Text('Join as a volunteer and pick up surplus food for NGOs.',
+              Text(l.tr('helpDeliverMealsSub', 'Join as a volunteer and pick up surplus food for NGOs.'),
                   style: DS.body(13, w: FontWeight.w600, c: DS.ink.withValues(alpha: 0.82))),
               const SizedBox(height: DS.s12),
               FilledButton(
@@ -412,7 +447,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   minimumSize: const Size(0, 44),
                   padding: const EdgeInsets.symmetric(horizontal: DS.s20),
                 ),
-                child: Text(l.translate(LabelKey.becomeVolunteer)!),
+                child: Text(l.tr(LabelKey.becomeVolunteer, 'Become A Volunteer')),
               ),
             ]),
           ),
@@ -434,7 +469,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       showErrorSnackbar(context, 'Allow photo access to change your picture.');
       return;
     }
-    final XFile? picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    final XFile? picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 50, maxWidth: 480);
     if (picked == null) return;
 
     setState(() => _uploading = true);

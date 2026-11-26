@@ -123,7 +123,6 @@ class NgoDetails extends StatelessWidget {
       (Icons.category_outlined, 'Type', '${v['type'] ?? ''}'),
       (Icons.event_rounded, 'Incorporated', _date(v['incorporationDay'])),
       (Icons.info_outline_rounded, 'About', '${v['description'] ?? ''}'),
-      (Icons.link_rounded, 'Link', '${v['linkedin'] ?? ''}'),
       (Icons.place_outlined, 'Address', '${v['address'] ?? ''}'),
     ].where((r) => r.$3.trim().isNotEmpty).toList();
     return FormPage(

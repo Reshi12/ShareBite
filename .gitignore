@@ -72,3 +72,4 @@ android/key.properties
 android/secrets.properties
 android/app/google-services.json
 lib/firebase_options.dart
+web/

@@ -153,7 +153,6 @@ class _NGOHomeScreenState extends State<NGOHomeScreen> {
       (Icons.mail_outline_rounded, 'Email', '${d?['email'] ?? ''}'),
       (Icons.info_outline_rounded, 'About', '${d?['description'] ?? ''}'),
       (Icons.place_outlined, 'Address', '${d?['address'] ?? ''}'),
-      (Icons.link_rounded, 'Link', '${d?['linkedin'] ?? ''}'),
     ].where((r) => r.$3.trim().isNotEmpty).toList();
     final linked = d != null;
     return SafeArea(

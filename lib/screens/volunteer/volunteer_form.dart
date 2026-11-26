@@ -1,6 +1,7 @@
 // ignore_for_file: use_build_context_synchronously
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +12,7 @@ import 'package:spoonshare/utils/label_keys.dart';
 import 'package:spoonshare/widgets/app_field.dart';
 import 'package:spoonshare/widgets/custom_text_field.dart';
 import 'package:spoonshare/widgets/form_kit.dart';
+import 'package:spoonshare/utils/bengaluru_ngos.dart';
 import 'package:spoonshare/widgets/snackbar.dart';
 
 class NGO {
@@ -21,6 +23,16 @@ class NGO {
 
   @override
   String toString() => ngoname;
+}
+
+/// Registered NGOs first, then well-known Bengaluru ones not already listed.
+List<NGO> mergeWithBengaluruNgos(List<NGO> registered) {
+  final seen = registered.map((n) => n.ngoname.toLowerCase()).toSet();
+  return [
+    ...registered,
+    for (final (name, about) in bengaluruNgos)
+      if (!seen.contains(name.toLowerCase())) NGO(name, about),
+  ];
 }
 
 class VolunteerFormScreen extends StatefulWidget {
@@ -36,10 +48,9 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
   final _emailController = TextEditingController();
   final _occupationController = TextEditingController();
   final _addressController = TextEditingController();
-  final _linkedinController = TextEditingController();
   final _birthdayController = TextEditingController();
 
-  List<NGO> _ngos = [];
+  List<NGO> _ngos = mergeWithBengaluruNgos(const []);
   String? _selectedGender;
   DateTime? _selectedBirthday;
   NGO? _selectedNGO;
@@ -60,8 +71,8 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
       _emailController,
       _occupationController,
       _addressController,
-      _linkedinController,
       _birthdayController,
+      _ngoCtl,
     ]) {
       c.dispose();
     }
@@ -72,7 +83,7 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
     try {
       final snap = await FirebaseFirestore.instance.collection('ngos').get();
       final ngos = snap.docs.map((d) => NGO('${d.data()['ngoName'] ?? ''}', '${d.data()['description'] ?? ''}')).where((n) => n.ngoname.isNotEmpty).toList();
-      if (mounted) setState(() => _ngos = ngos);
+      if (mounted) setState(() => _ngos = mergeWithBengaluruNgos(ngos));
     } catch (_) {
       // Leave the list empty; the field simply offers no suggestions.
     }
@@ -161,57 +172,33 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
         const SizedBox(height: DS.s16),
         CustomTextField(label: l.translate(LabelKey.address)!, controller: _addressController, maxLines: 2),
         const SizedBox(height: DS.s16),
-        CustomTextField(label: l.translate(LabelKey.linkedInInstagramLinks)!, controller: _linkedinController),
-        const SizedBox(height: DS.s16),
         _ngoPicker(clean(LabelKey.selectNgo)),
         SubmitBar(label: l.translate(LabelKey.submitButton)!, onPressed: _submitForm, busy: _busy),
       ]),
     );
   }
 
-  Widget _ngoPicker(String label) => Autocomplete<NGO>(
-        optionsBuilder: (v) => _ngos.where((n) => n.ngoname.toLowerCase().contains(v.text.toLowerCase())),
-        onSelected: (v) => setState(() => _selectedNGO = v),
-        fieldViewBuilder: (context, ctl, focus, _) => AppField(
-          label: label,
-          required: true,
-          controller: ctl,
-          focusNode: focus,
-          icon: Icons.apartment_rounded,
-          hint: 'Search NGOs',
-          onChanged: (_) {
-            // Typing again invalidates an earlier pick.
-            if (_selectedNGO != null && ctl.text != _selectedNGO!.ngoname) {
-              setState(() => _selectedNGO = null);
-            }
-          },
-          suffix: _selectedNGO != null ? const Icon(Icons.check_circle_rounded, color: DS.leaf, size: 20) : null,
-        ),
-        optionsViewBuilder: (context, onSelected, options) => Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 6,
-            borderRadius: BorderRadius.circular(DS.rMd),
-            clipBehavior: Clip.antiAlias,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: 240, maxWidth: MediaQuery.of(context).size.width - 40),
-              child: ListView.separated(
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                itemCount: options.length,
-                separatorBuilder: (_, __) => const Divider(height: 1),
-                itemBuilder: (_, i) {
-                  final o = options.elementAt(i);
-                  return ListTile(
-                    title: Text(o.ngoname, style: DS.body(14, w: FontWeight.w700)),
-                    subtitle: Text(o.description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    onTap: () => onSelected(o),
-                  );
-                },
-              ),
-            ),
-          ),
-        ),
+  final _ngoCtl = TextEditingController();
+
+  Widget _ngoPicker(String label) => PickerField(
+        label: label,
+        required: true,
+        controller: _ngoCtl,
+        icon: Icons.apartment_rounded,
+        hint: 'Tap to choose an NGO',
+        onTap: () async {
+          FocusScope.of(context).unfocus();
+          final n = await showModalBottomSheet<NGO>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (_) => _NgoSheet(ngos: _ngos, selected: _selectedNGO),
+          );
+          if (n != null && mounted) {
+            setState(() => _selectedNGO = n);
+            _ngoCtl.text = n.ngoname;
+          }
+        },
       );
 
   Future<void> _submitForm() async {
@@ -231,8 +218,8 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
         'birthday': _selectedBirthday,
         'occupation': _occupationController.text.trim(),
         'address': _addressController.text.trim(),
-        'linkedin': _linkedinController.text.trim(),
         'ngo': _selectedNGO!.ngoname,
+        'userId': FirebaseAuth.instance.currentUser?.uid,
         'verified': false,
       });
       if (!mounted) return;
@@ -243,5 +230,58 @@ class _VolunteerFormScreenState extends State<VolunteerFormScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+}
+
+class _NgoSheet extends StatefulWidget {
+  const _NgoSheet({required this.ngos, this.selected});
+  final List<NGO> ngos;
+  final NGO? selected;
+
+  @override
+  State<_NgoSheet> createState() => _NgoSheetState();
+}
+
+class _NgoSheetState extends State<_NgoSheet> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.ngos.where((n) => n.ngoname.toLowerCase().contains(_q.toLowerCase())).toList();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(DS.s20, 0, DS.s20, DS.s12),
+            child: TextField(
+              onChanged: (v) => setState(() => _q = v),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search_rounded), hintText: 'Search NGOs'),
+            ),
+          ),
+          Expanded(
+            child: list.isEmpty
+                ? Center(child: Text('No NGO found', style: DS.body(14, c: DS.inkSoft)))
+                : ListView.separated(
+                    padding: const EdgeInsets.only(bottom: DS.s24),
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final o = list[i];
+                      return ListTile(
+                        title: Text(o.ngoname, style: DS.body(14, w: FontWeight.w700)),
+                        subtitle: Text(o.description, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        trailing: widget.selected?.ngoname == o.ngoname
+                            ? const Icon(Icons.check_circle_rounded, color: DS.leaf)
+                            : null,
+                        onTap: () => Navigator.pop(context, o),
+                      );
+                    },
+                  ),
+          ),
+        ]),
+      ),
+    );
   }
 }

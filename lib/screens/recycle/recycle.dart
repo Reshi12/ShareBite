@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:spoonshare/l10n/app_localization.dart';
 import 'package:spoonshare/screens/recycle/my_pickups.dart';
 import 'package:spoonshare/screens/recycle/recycle_data.dart';
 import 'package:spoonshare/screens/recycle/recycle_pickup.dart';
@@ -11,6 +12,7 @@ class RecycleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalization.of(context)!;
     const dark = Color(0xFF0E6B33);
     return SafeArea(
       bottom: false,
@@ -18,15 +20,16 @@ class RecycleScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(DS.s20, DS.s8, DS.s20, 110),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('Recycle', style: DS.display(30))),
+            Expanded(child: Text(l.tr('recycleTitle', 'Recycle'), style: DS.display(30))),
             TextButton.icon(
               onPressed: () => _go(context, const MyPickupsScreen()),
               icon: const Icon(Icons.history_rounded, size: 18),
-              label: const Text('My pickups'),
+              label: Text(l.tr('myPickups', 'My pickups')),
             ),
           ]),
           const SizedBox(height: DS.s4),
-          Text('Give old things a second life. We pick them up.', style: DS.body(15, c: DS.inkSoft)),
+          Text(l.tr('recycleSubtitle', 'Give old things a second life. We pick them up.'),
+              style: DS.body(15, c: DS.inkSoft)),
           const SizedBox(height: DS.s20),
           Container(
             width: double.infinity,
@@ -46,11 +49,13 @@ class RecycleScreen extends StatelessWidget {
                 child: Icon(Icons.recycling_rounded, size: 120, color: Colors.white.withValues(alpha: 0.2)),
               ),
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Paper, plastic, e-waste,\nclothes and more', style: DS.display(24, c: Colors.white)),
+                Text(l.tr('recycleBannerTitle', 'Paper, plastic, e-waste,\nclothes and more'),
+                    style: DS.display(24, c: Colors.white)),
                 const SizedBox(height: DS.s8),
                 SizedBox(
                   width: 230,
-                  child: Text('Book a free doorstep pickup in Bengaluru in under a minute.',
+                  child: Text(
+                      l.tr('recycleBannerSub', 'Book a free doorstep pickup in Bengaluru in under a minute.'),
                       style: DS.body(13, w: FontWeight.w600, c: Colors.white.withValues(alpha: 0.9))),
                 ),
                 const SizedBox(height: DS.s16),
@@ -62,13 +67,13 @@ class RecycleScreen extends StatelessWidget {
                     minimumSize: const Size(0, 46),
                     padding: const EdgeInsets.symmetric(horizontal: DS.s20),
                   ),
-                  child: const Text('Request pickup'),
+                  child: Text(l.tr('requestPickup', 'Request pickup')),
                 ),
               ]),
             ]),
           ),
           const SizedBox(height: DS.s24),
-          Text('What we collect', style: DS.display(22)),
+          Text(l.tr('whatWeCollect', 'What we collect'), style: DS.display(22)),
           const SizedBox(height: DS.s12),
           GridView.count(
             crossAxisCount: 2,
@@ -80,11 +85,15 @@ class RecycleScreen extends StatelessWidget {
             children: recycleCategories.map((c) => _tile(context, c)).toList(),
           ),
           const SizedBox(height: DS.s24),
-          Text('How it works', style: DS.display(22)),
+          Text(l.tr('howItWorks', 'How it works'), style: DS.display(22)),
           const SizedBox(height: DS.s12),
-          _step(Icons.checklist_rounded, 'Tell us what you have', 'Choose the materials, quantity and a time that suits you.'),
-          _step(Icons.local_shipping_outlined, 'We collect it', 'A pickup partner comes to your address in the slot you picked.'),
-          _step(Icons.eco_rounded, 'It gets recycled', 'Sorted and sent to be recycled instead of going to landfill.', last: true),
+          _step(Icons.checklist_rounded, l.tr('recycleStep1Title', 'Tell us what you have'),
+              l.tr('recycleStep1Body', 'Choose the materials, quantity and a time that suits you.')),
+          _step(Icons.local_shipping_outlined, l.tr('recycleStep2Title', 'We collect it'),
+              l.tr('recycleStep2Body', 'A pickup partner comes to your address in the slot you picked.')),
+          _step(Icons.eco_rounded, l.tr('recycleStep3Title', 'It gets recycled'),
+              l.tr('recycleStep3Body', 'Sorted and sent to be recycled instead of going to landfill.'),
+              last: true),
         ]),
       ),
     );
