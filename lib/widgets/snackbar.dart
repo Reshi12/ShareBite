@@ -43,5 +43,9 @@ String authMessage(Object e) {
         return 'Too many attempts. Please wait a bit and try again.';
     }
   }
+  debugPrint('authMessage: unhandled ${e.runtimeType}: $e');
+  if (e is FirebaseException && e.code == 'permission-denied') {
+    return 'Permission denied by the database. Check Firestore rules.';
+  }
   return 'Something went wrong. Please try again.';
 }

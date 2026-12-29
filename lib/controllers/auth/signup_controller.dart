@@ -32,6 +32,7 @@ class SignUpController {
       return false;
     }
 
+    User? created;
     try {
       // Create user with email and password
       UserCredential userCredential =
@@ -39,6 +40,7 @@ class SignUpController {
         email: email,
         password: password,
       );
+      created = userCredential.user;
 
       // Save user details to Firestore
       if (userCredential.user != null) {
@@ -69,7 +71,10 @@ class SignUpController {
         return false;
       }
     } catch (e) {
-      // Show error message
+      // Roll back the half-created account so the user can retry the same email
+      try {
+        await created?.delete();
+      } catch (_) {}
       _showErrorSnackbar(context, authMessage(e));
       return false;
     }
